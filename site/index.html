@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Генератор мемів — Котик Санаша</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=PT+Serif+Caption:ital@0;1&family=Press+Start+2P&family=Rubik+Mono+One&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* Токени дизайн-системи v3 («Неонова дискета 90-х») */
+    :root {
+      --bg-night: #141226;
+      --surface-floppy: #241F42;
+      --accent-sanasha: #FF7A2F;
+      --accent-cyan: #00E5FF;
+      --text-primary: #F4F1FF;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-night);
+      color: var(--text-primary);
+      font-family: 'PT Serif Caption', serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+      background-image:
+        linear-gradient(to right, rgba(0, 229, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 122, 47, 0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    .font-heading {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .font-body {
+      font-family: 'PT Serif Caption', serif;
+    }
+
+    .floppy-panel {
+      position: relative;
+      background-color: var(--surface-floppy);
+      border: 2px solid #00E5FF;
+      border-radius: 4px;
+      box-shadow:
+        0 0 0 2px #141226,
+        0 10px 28px rgba(0, 0, 0, 0.45),
+        0 0 18px rgba(0, 229, 255, 0.14);
+    }
+
+    .floppy-panel::after {
+      content: "";
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      pointer-events: none;
+      background-repeat: no-repeat;
+      background-size: contain;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Crect x='2' y='2' width='2' height='2' fill='%23FF7A2F'/%3E%3Crect x='5' y='1' width='2' height='2' fill='%23FF7A2F'/%3E%3Crect x='8' y='2' width='2' height='2' fill='%23FF7A2F'/%3E%3Crect x='3' y='5' width='6' height='4' fill='%2300E5FF'/%3E%3Crect x='4' y='4' width='4' height='6' fill='%2300E5FF'/%3E%3C/svg%3E");
+    }
+
+    /* Робоче полотно мема з підтримкою різних пропорцій */
+    .meme-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background-color: #141226;
+      border: 2px solid #00E5FF;
+      border-radius: 4px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      box-shadow:
+        inset 0 0 0 2px #241F42,
+        0 0 24px rgba(0, 229, 255, 0.22),
+        0 0 10px rgba(255, 122, 47, 0.15);
+    }
+
+    .meme-stage[data-ratio="1:1"] {
+      aspect-ratio: 1 / 1;
+    }
+
+    .meme-stage[data-ratio="16:9"] {
+      aspect-ratio: 16 / 9;
+    }
+
+    .meme-stage[data-ratio="9:16"] {
+      aspect-ratio: 9 / 16;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    /* Інтерактивний текстовий блок поверх полотна */
+    .meme-text-box {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      min-width: 96px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.15;
+      cursor: grab;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .meme-text-box:active {
+      cursor: grabbing;
+    }
+
+    .meme-text-box.is-selected {
+      outline: 2px dashed #00E5FF;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+    }
+
+    .meme-text-box.is-editing {
+      outline: 2px solid #FF7A2F;
+      background-color: rgba(20, 18, 38, 0.65);
+      cursor: text;
+    }
+
+    /* Ручки зміни розміру текстового блока по кутках і боках */
+    .resize-handle {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #241F42;
+      color: #F4F1FF;
+      border: 2px solid #00E5FF;
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1;
+      z-index: 15;
+      cursor: pointer;
+    }
+
+    .resize-handle:hover {
+      border-color: #FF7A2F;
+      background-color: #FF7A2F;
+      color: #141226;
+    }
+
+    .handle-nw { top: -12px; left: -12px; cursor: nwse-resize; }
+    .handle-ne { top: -12px; right: -12px; cursor: nesw-resize; }
+    .handle-sw { bottom: -12px; left: -12px; cursor: nesw-resize; }
+    .handle-se { bottom: -12px; right: -12px; cursor: nwse-resize; }
+    .handle-w  { top: 50%; left: -12px; transform: translateY(-50%); cursor: ew-resize; }
+    .handle-e  { top: 50%; right: -12px; transform: translateY(-50%); cursor: ew-resize; }
+    .handle-n  { top: -12px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+    .handle-s  { bottom: -12px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+
+    /* Інтерактивна наліпка поверх полотна */
+    .meme-sticker-box {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 4px;
+      border-radius: 4px;
+      cursor: grab;
+    }
+
+    .meme-sticker-box:active {
+      cursor: grabbing;
+    }
+
+    .meme-sticker-box.is-selected {
+      outline: 2px dashed #00E5FF;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+    }
+
+    /* Скошені кнопки в стилі дискети */
+    .ds-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 14px;
+      font-family: 'PT Serif Caption', serif;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.25;
+      background-color: #241F42;
+      color: #F4F1FF;
+      border: none;
+      clip-path: polygon(
+        0 0,
+        calc(100% - 10px) 0,
+        100% 10px,
+        100% 100%,
+        10px 100%,
+        0 calc(100% - 10px)
+      );
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .ds-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ds-btn-wrap {
+      display: inline-flex;
+      padding: 2px;
+      background-color: #00E5FF;
+      clip-path: polygon(
+        0 0,
+        calc(100% - 10px) 0,
+        100% 10px,
+        100% 100%,
+        10px 100%,
+        0 calc(100% - 10px)
+      );
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .ds-btn-wrap:hover {
+      background-color: #FF7A2F;
+    }
+
+    .ds-btn-wrap:active {
+      transform: translateY(2px);
+    }
+
+    .ds-btn:focus-visible {
+      outline: 3px solid #00E5FF;
+      outline-offset: 2px;
+    }
+
+    /* Головна кнопка експорту */
+    .ds-btn-primary-wrap {
+      display: block;
+      width: 100%;
+      padding: 2px;
+      background-color: #00E5FF;
+      clip-path: polygon(
+        0 0,
+        calc(100% - 16px) 0,
+        100% 16px,
+        100% 100%,
+        16px 100%,
+        0 calc(100% - 16px)
+      );
+      box-shadow: 0 0 18px rgba(255, 122, 47, 0.35);
+    }
+
+    .ds-btn-primary-wrap.is-disabled {
+      background-color: #484173;
+      box-shadow: none;
+      opacity: 0.65;
+    }
+
+    .ds-btn--primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 20px;
+      font-family: 'PT Serif Caption', serif;
+      font-size: 16px;
+      font-weight: 700;
+      background-color: #FF7A2F;
+      color: #141226;
+      border: none;
+      clip-path: polygon(
+        0 0,
+        calc(100% - 16px) 0,
+        100% 16px,
+        100% 100%,
+        16px 100%,
+        0 calc(100% - 16px)
+      );
+      cursor: pointer;
+    }
+
+    .ds-btn--primary:disabled {
+      background-color: #2A254A;
+      color: #9E97C7;
+      cursor: not-allowed;
+    }
+
+    .ds-control {
+      min-height: 44px;
+      background-color: #141226;
+      color: #F4F1FF;
+      border: 2px solid #00E5FF;
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-family: 'PT Serif Caption', serif;
+      font-size: 14px;
+    }
+
+    .ds-control:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .ds-control:focus {
+      outline: none;
+      border-color: #FF7A2F;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-[#141226] text-[#F4F1FF]" style="padding: 16px; gap: 24px;">
+  <div class="w-full max-w-6xl mx-auto flex flex-col flex-1 justify-between" style="gap: 24px;">
+
+    <!-- 1. Шапка застосунку -->
+    <header class="floppy-panel" style="padding: 16px 24px;">
+      <div class="flex flex-wrap items-center justify-between" style="gap: 8px;">
+        <span class="font-heading text-[18px] leading-normal text-[#FF7A2F]">
+          SANASHA-OS // DISK-01
+        </span>
+        <span id="templateCounterBadge" class="font-heading text-[18px] leading-normal text-[#00E5FF]">
+          #01 / 15
+        </span>
+      </div>
+      <h1 class="font-heading text-[24px] sm:text-[32px] leading-tight text-[#F4F1FF] break-words" style="margin-top: 8px;">
+        Генератор мемів Котика Санаші
+      </h1>
+      <p class="font-body text-base text-[#F4F1FF]" style="margin-top: 8px;">
+        Обирайте шаблон або власну картинку, додавайте підписи й наліпки та зберігайте готовий мем.
+      </p>
+    </header>
+
+    <!-- 2. Основна робоча зона -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 items-start" style="gap: 24px;">
+      <!-- Ліва частина: полотно мема та формат -->
+      <section
+        aria-label="Полотно мема"
+        class="floppy-panel lg:col-span-8 flex flex-col"
+        style="padding: 16px; gap: 12px;"
+      >
+        <div class="flex flex-wrap items-center justify-between" style="gap: 8px;">
+          <div class="flex flex-wrap items-center" style="gap: 6px;">
+            <span class="text-xs text-[#00E5FF] mr-1">Формат:</span>
+            <button type="button" data-ratio="4:3" class="ratio-btn px-2.5 py-1.5 rounded-[4px] border-2 border-[#FF7A2F] text-[#FF7A2F] bg-[#141226] text-xs font-semibold cursor-pointer">4:3</button>
+            <button type="button" data-ratio="1:1" class="ratio-btn px-2.5 py-1.5 rounded-[4px] border-2 border-[#00E5FF] text-[#F4F1FF] bg-[#141226] text-xs font-semibold cursor-pointer">1:1</button>
+            <button type="button" data-ratio="16:9" class="ratio-btn px-2.5 py-1.5 rounded-[4px] border-2 border-[#00E5FF] text-[#F4F1FF] bg-[#141226] text-xs font-semibold cursor-pointer">16:9</button>
+            <button type="button" data-ratio="9:16" class="ratio-btn px-2.5 py-1.5 rounded-[4px] border-2 border-[#00E5FF] text-[#F4F1FF] bg-[#141226] text-xs font-semibold cursor-pointer">9:16</button>
+          </div>
+          <span id="aspectRatioLabel" class="text-xs text-[#00E5FF]">4:3 (960×720)</span>
+        </div>
+
+        <div id="memeStage" class="meme-stage" data-ratio="4:3">
+          <canvas id="bgCanvas" class="w-full h-full block"></canvas>
+          <div id="textOverlayLayer" class="absolute inset-0"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between text-xs sm:text-sm" style="gap: 8px;">
+          <div class="font-body text-[#F4F1FF]">
+            <span class="font-heading text-[16px] sm:text-[18px] text-[#FF7A2F]" id="activeTemplateTitle">Здивований кіт</span>
+            <span class="text-[#00E5FF] ml-2" id="activeTemplateDesc">Коли дізнався, що завтра контрольна, а ти думав — наступного тижня.</span>
+          </div>
+          <span class="font-body text-[#F4F1FF]">
+            Клік — редагувати • Тягніть — перемістити • Стрілки/ручки — розмір
+          </span>
+        </div>
+
+        <!-- Повідомлення про стан / помилки / відновлення -->
+        <div
+          id="feedbackBanner"
+          class="hidden items-center justify-between rounded-[4px] border-2 border-[#FF7A2F] bg-[#141226]"
+          style="padding: 8px 16px; gap: 8px;"
+          role="status"
+          aria-live="polite"
+        >
+          <span id="feedbackMessage" class="font-body text-sm text-[#F4F1FF]"></span>
+          <button
+            type="button"
+            id="undoDeleteBtn"
+            class="hidden font-heading text-[14px] text-[#00E5FF] underline cursor-pointer bg-transparent border-0 min-h-[44px] px-2"
+          >
+            Повернути
+          </button>
+        </div>
+      </section>
+
+      <!-- Права частина: панель керування -->
+      <aside
+        aria-label="Панель керування мемом"
+        class="floppy-panel lg:col-span-4 flex flex-col"
+        style="padding: 16px; gap: 14px;"
+      >
+        <div class="flex items-center justify-between" style="gap: 8px;">
+          <h2 class="font-heading text-[20px] sm:text-[24px] leading-snug text-[#F4F1FF]">
+            Керування
+          </h2>
+          <span id="statusMessage" class="font-body text-xs text-[#00E5FF]">Готово</span>
+        </div>
+
+        <!-- Основні дії та історія -->
+        <div class="flex flex-wrap items-start" style="gap: 8px;">
+          <span class="ds-btn-wrap">
+            <button type="button" id="addTextBtn" class="ds-btn">Додати текст</button>
+          </span>
+          <span id="deleteTextBtnWrap" class="ds-btn-wrap">
+            <button type="button" id="deleteTextBtn" class="ds-btn">Видалити обране</button>
+          </span>
+          <span class="ds-btn-wrap">
+            <button type="button" id="undoActionBtn" class="ds-btn" disabled title="Скасувати (Ctrl+Z)">Назад</button>
+          </span>
+          <span class="ds-btn-wrap">
+            <button type="button" id="redoActionBtn" class="ds-btn" disabled title="Повторити (Ctrl+Y)">Вперед</button>
+          </span>
+          <span class="ds-btn-wrap">
+            <button type="button" id="openTemplatesBtn" class="ds-btn">Шаблони</button>
+          </span>
+          <span class="ds-btn-wrap">
+            <button type="button" id="randomTemplateBtn" class="ds-btn">Рандом</button>
+          </span>
+          <span class="ds-btn-wrap">
+            <button type="button" id="randomMemeBtn" class="ds-btn">Випадковий мем</button>
+          </span>
+          <span class="ds-btn-wrap">
+            <button type="button" id="customImageBtn" class="ds-btn">Своя картинка</button>
+          </span>
+          <span class="ds-btn-wrap">
+            <button type="button" id="resetBtn" class="ds-btn">Скинути</button>
+          </span>
+        </div>
+
+        <input
+          type="file"
+          id="imageFileInput"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          class="hidden"
+        />
+
+        <!-- Фільтри власної картинки -->
+        <div class="rounded-[4px] border border-[#00E5FF]/35 bg-[#141226]/70 flex flex-col" style="padding: 10px 14px; gap: 6px;">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-[#00E5FF]">Фільтри фото</span>
+            <span class="text-[11px] text-[#F4F1FF]/75">Для своєї картинки</span>
+          </div>
+          <div class="flex flex-wrap items-center" style="gap: 10px;">
+            <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+              <input type="checkbox" id="filterCrtCheckbox" class="accent-[#FF7A2F]" />
+              <span>ЕПТ-сканлінії</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+              <input type="checkbox" id="filterPixelCheckbox" class="accent-[#FF7A2F]" />
+              <span>Пікселізація</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+              <input type="checkbox" id="filterNeonCheckbox" class="accent-[#FF7A2F]" />
+              <span>Неонова рамка</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Наліпки та їх налаштування -->
+        <div class="rounded-[4px] border border-[#FF7A2F]/40 bg-[#141226]/70 flex flex-col" style="padding: 12px 14px; gap: 8px;">
+          <div class="flex items-center justify-between">
+            <span class="font-heading text-[16px] text-[#FF7A2F]">Наліпки</span>
+            <span class="font-body text-xs text-[#00E5FF]">Клік — додати</span>
+          </div>
+          <div class="flex flex-wrap items-center" style="gap: 8px;">
+            <span class="ds-btn-wrap">
+              <button type="button" data-sticker="paw" class="ds-btn sticker-add-btn">🐾 Лапка</button>
+            </span>
+            <span class="ds-btn-wrap">
+              <button type="button" data-sticker="fish" class="ds-btn sticker-add-btn">🐟 Рибка</button>
+            </span>
+            <span class="ds-btn-wrap">
+              <button type="button" data-sticker="heart" class="ds-btn sticker-add-btn">🧡 Серце</button>
+            </span>
+            <span class="ds-btn-wrap">
+              <button type="button" data-sticker="floppy" class="ds-btn sticker-add-btn">💾 Дискета</button>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 items-center" style="gap: 8px;">
+            <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+              <span>Розмір: <strong id="stickerScaleLabel" class="text-[#00E5FF]">100%</strong></span>
+              <input type="range" id="stickerScaleRange" min="50" max="200" step="10" value="100" class="accent-[#FF7A2F]" disabled />
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+              <span>Поворот: <strong id="stickerRotateLabel" class="text-[#00E5FF]">0°</strong></span>
+              <input type="range" id="stickerRotateRange" min="-180" max="180" step="5" value="0" class="accent-[#FF7A2F]" disabled />
+            </label>
+            <button type="button" id="stickerFlipBtn" class="ds-control text-xs cursor-pointer" disabled>
+              Віддзеркалити
+            </button>
+          </div>
+        </div>
+
+        <!-- Налаштування обраного текстового блока -->
+        <div class="rounded-[4px] border border-[#00E5FF]/40 bg-[#141226]/70 flex flex-col" style="padding: 14px; gap: 8px;">
+          <div class="flex items-center justify-between">
+            <span class="font-heading text-[16px] text-[#00E5FF]">Текст блока</span>
+            <span id="selectedBlockLabel" class="font-body text-xs text-[#FF7A2F]">Блок #1</span>
+          </div>
+
+          <textarea
+            id="textEditorInput"
+            rows="2"
+            placeholder="Введіть текст мема..."
+            class="ds-control w-full resize-none"
+          ></textarea>
+
+          <div class="flex items-center justify-between text-xs text-[#F4F1FF]" style="gap: 8px;">
+            <span>Розмір: <strong id="fontSizeValueLabel" class="text-[#00E5FF]">24px</strong></span>
+            <div class="flex items-center" style="gap: 6px;">
+              <button type="button" id="decreaseFontBtn" class="px-2.5 py-1 rounded-[4px] border border-[#00E5FF] bg-[#141226] text-[#F4F1FF] text-xs font-bold cursor-pointer" title="Зменшити (Alt+↓)">A-</button>
+              <button type="button" id="increaseFontBtn" class="px-2.5 py-1 rounded-[4px] border border-[#00E5FF] bg-[#141226] text-[#F4F1FF] text-xs font-bold cursor-pointer" title="Збільшити (Alt+↑)">A+</button>
+            </div>
+          </div>
+
+          <input
+            type="range"
+            id="fontSizeRange"
+            min="16"
+            max="48"
+            step="1"
+            value="24"
+            class="w-full accent-[#FF7A2F] cursor-pointer"
+          />
+
+          <div class="grid grid-cols-1 sm:grid-cols-3" style="gap: 8px;">
+            <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+              <span>Розмір</span>
+              <select id="fontSizeSelect" class="ds-control">
+                <option value="20">20px</option>
+                <option value="24" selected>24px</option>
+                <option value="30">30px</option>
+                <option value="36">36px</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+              <span>Колір</span>
+              <input
+                type="color"
+                id="fontColorPicker"
+                value="#F4F1FF"
+                class="ds-control w-full p-1 cursor-pointer"
+              />
+            </label>
+
+            <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+              <span>Шрифт</span>
+              <select id="fontFamilySelect" class="ds-control">
+                <option value="PT Serif Caption" selected>PT Serif Caption</option>
+                <option value="Press Start 2P">Press Start 2P</option>
+                <option value="Rubik Mono One">Rubik Mono One</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2" style="gap: 8px;">
+            <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+              <span>Контур: <strong id="strokeWidthLabel" class="text-[#00E5FF]">2px</strong></span>
+              <input type="range" id="strokeWidthRange" min="0" max="6" step="1" value="2" class="accent-[#FF7A2F]" />
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+              <span>Колір контуру</span>
+              <input type="color" id="strokeColorPicker" value="#141226" class="ds-control w-full p-1 cursor-pointer" />
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center" style="gap: 8px;">
+            <span class="ds-btn-wrap">
+              <button type="button" id="toggleCaseBtn" class="ds-btn">АА / аа</button>
+            </span>
+            <span class="ds-btn-wrap">
+              <button type="button" id="centerTextBtn" class="ds-btn">По центру</button>
+            </span>
+            <span class="ds-btn-wrap">
+              <button type="button" id="bringForwardBtn" class="ds-btn">Вперед</button>
+            </span>
+            <span class="ds-btn-wrap">
+              <button type="button" id="sendBackwardBtn" class="ds-btn">Назад</button>
+            </span>
+          </div>
+        </div>
+
+        <!-- Налаштування експорту -->
+        <div class="rounded-[4px] border border-[#00E5FF]/35 bg-[#141226]/70 flex flex-col" style="padding: 10px 14px; gap: 8px;">
+          <div class="grid grid-cols-2" style="gap: 8px;">
+            <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+              <span>Формат файлу</span>
+              <select id="exportFormatSelect" class="ds-control">
+                <option value="image/png" selected>PNG</option>
+                <option value="image/jpeg">JPG</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+              <span>Роздільність</span>
+              <select id="exportScaleSelect" class="ds-control">
+                <option value="1" selected>1× (960px)</option>
+                <option value="1.5">1.5× (1440px)</option>
+                <option value="2">2× (1920px)</option>
+              </select>
+            </label>
+          </div>
+          <label class="flex flex-col gap-1 text-xs text-[#F4F1FF]">
+            <span>Якість: <strong id="exportQualityLabel" class="text-[#00E5FF]">92%</strong></span>
+            <input type="range" id="exportQualityRange" min="50" max="100" step="2" value="92" class="accent-[#FF7A2F]" />
+          </label>
+        </div>
+
+        <!-- Дії збереження та копіювання -->
+        <div class="flex flex-col" style="gap: 8px;">
+          <span id="downloadPngBtnWrap" class="ds-btn-primary-wrap">
+            <button type="button" id="downloadPngBtn" class="ds-btn--primary">
+              Завантажити мем
+            </button>
+          </span>
+
+          <div class="grid grid-cols-2" style="gap: 8px;">
+            <span class="ds-btn-wrap">
+              <button type="button" id="copyImageBtn" class="ds-btn w-full">Копіювати</button>
+            </span>
+            <span class="ds-btn-wrap">
+              <button type="button" id="shareImageBtn" class="ds-btn w-full">Поділитися</button>
+            </span>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 3. Підвал -->
+    <footer class="floppy-panel flex flex-col sm:flex-row sm:items-center sm:justify-between" style="padding: 16px 24px; gap: 8px;">
+      <p class="font-body text-sm text-[#F4F1FF]">
+        Усе обробляється локально у браузері. Чернетка зберігається лише на вашому пристрої.
+      </p>
+      <p class="font-body text-sm text-[#00E5FF]">
+        Використовуйте лише власні зображення з вільною ліцензією
+      </p>
+    </footer>
+  </div>
+
+  <!-- Модальне вікно вибору шаблону -->
+  <div
+    id="templatesModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-[#141226]/90 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="templatesModalTitle"
+  >
+    <div class="floppy-panel w-full max-w-4xl max-h-[88vh] overflow-y-auto flex flex-col" style="padding: 24px; gap: 16px;">
+      <div class="flex items-center justify-between" style="gap: 8px;">
+        <h2 id="templatesModalTitle" class="font-heading text-[20px] sm:text-[24px] leading-snug text-[#F4F1FF]">
+          Оберіть шаблон (15)
+        </h2>
+        <span class="ds-btn-wrap">
+          <button type="button" id="closeTemplatesBtn" class="ds-btn">Закрити</button>
+        </span>
+      </div>
+      <div id="templatesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3" style="gap: 16px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "sanasha_meme_draft_v1";
+    const REFERENCE_STAGE_WIDTH = 640;
+
+    const ASPECT_RATIOS = {
+      "4:3": { label: "4:3 (960×720)", ratio: 4 / 3, baseW: 960, baseH: 720 },
+      "1:1": { label: "1:1 (960×960)", ratio: 1, baseW: 960, baseH: 960 },
+      "16:9": { label: "16:9 (960×540)", ratio: 16 / 9, baseW: 960, baseH: 540 },
+      "9:16": { label: "9:16 (540×960)", ratio: 9 / 16, baseW: 540, baseH: 960 }
+    };
+
+    const TEMPLATES = [
+      { id: 1, title: "Здивований кіт", desc: "Коли дізнався, що завтра контрольна, а ти думав — наступного тижня.", scene: "crt_surprise", topText: "Коли контрольна вже завтра", bottomText: "А ти думав — наступного тижня" },
+      { id: 2, title: "Дискета не читається", desc: "Коли проєкт на 1.44 МБ вирішив не відкриватися за п'ять хвилин до здачі.", scene: "floppy_error", topText: "Дискета: I/O ERROR", bottomText: "А я вчора казав: збережи ще на другу" },
+      { id: 3, title: "Санаша в системному блоці", desc: "Коли шукаєш причину багу в коді, а знайшов лише тепле місце.", scene: "pc_case_cat", topText: "Заліз у корпус полагодити кулер", bottomText: "Заснув під гудіння трансформатора" },
+      { id: 4, title: "Завантаження 99%", desc: "Коли прогрес-бар стоїть на 99% довше, ніж тривав увесь урок.", scene: "loading_99", topText: "До кінця завантаження — 1 секунда", bottomText: "Триває вже третю хвилину" },
+      { id: 5, title: "Кнопка «Скинути»", desc: "Коли простіше почати з нуля, ніж розбиратися, що пішло не так.", scene: "reset_button", topText: "Зламалося все після одного рядка", bottomText: "Час натиснути велику кнопку RESET" },
+      { id: 6, title: "Музейний охоронець", desc: "Коли хтось підходить до експоната з кавою без кришки.", scene: "museum_guard", topText: "Поставив горнятко біля ретро-ПК", bottomText: "Санаша увімкнув режим суворої варти" },
+      { id: 7, title: "Механічна клавіатура", desc: "Коли друкуєш одне слово, а чути на весь поверх музею.", scene: "mech_keyboard", topText: "Написав «привіт» на старій клавіатурі", bottomText: "Сусідня кімната подумала, що це землетрус" },
+      { id: 8, title: "П'ятниця після уроків", desc: "Коли всі задачі закриті й можна увімкнути піксельну аркаду.", scene: "friday_arcade", topText: "Останній дзвінок пролунав", bottomText: "Санаша запускає 8-бітний рівень" },
+      { id: 9, title: "Вільне місце скінчилося", desc: "Коли знову накопичилося 400 скріншотів «на потім».", scene: "disk_full", topText: "Папка «Різне_фінал_2»", bottomText: "Зайняла весь вільний простір" },
+      { id: 10, title: "Ретро-порада дня", desc: "Коли Санаша дає очевидну, але вчасну пораду перед важливим кроком.", scene: "retro_tip", topText: "Перед тим як усе видаляти", bottomText: "Перевір, чи ту вкладку ти відкрив" },
+      { id: 11, title: "Монітор у сірому шумі", desc: "Коли мозок у понеділок зранку ще не зловив сигнал.", scene: "static_tv", topText: "Понеділок, 07:45 ранку", bottomText: "Сигнал ще не синхронізовано" },
+      { id: 12, title: "Мем готовий за хвилину", desc: "Коли ідея з'явилася миттєво й одразу стала картинкою.", scene: "instant_meme", topText: "Придумав жарт на перерві", bottomText: "Зберіг у PNG ще до дзвінка" },
+      { id: 13, title: "Кіт", desc: "Класичний кадр із котом для швидкого мему.", scene: "cat_photo", imageSrc: "templates/cat.jpg", topText: "Коли дивишся на код", bottomText: "І він чомусь працює" },
+      { id: 14, title: "Панкiн", desc: "Кумедний кіт для мемів про шкільні пригоди.", scene: "cat_photo", imageSrc: "templates/Punkin_(the_cat).jpg", topText: "Коли вчитель каже: це буде легко", bottomText: "А завдання на три сторінки" },
+      { id: 15, title: "Смішний пес", desc: "Пес із відкритою пащею для реакцій на шкільне життя.", scene: "cat_photo", imageSrc: "templates/Funny_Image_of_Dog_with_open_teeth.png", topText: "Коли почув про контрольну", bottomText: "Якої не було в розкладі" }
+    ];
+
+    const SCHOOL_CAPTIONS = [
+      "Коли дзвінок уже пролунав, а вчитель ще пояснює",
+      "Зробив домашнє завдання за п'ять хвилин до уроку",
+      "Коли контрольна була не сьогодні, але ти все одно вчив",
+      "Зайшов до класу й забув, навіщо прийшов",
+      "Коли на перерві планував відпочити, а вже наступний урок"
+    ];
+
+    // Кеш зображень шаблонів з безпечною обробкою помилок завантаження
+    const templateImageCache = new Map();
+    function loadTemplateImage(src, onReady) {
+      if (!src) return null;
+      if (templateImageCache.has(src)) {
+        const cached = templateImageCache.get(src);
+        if (cached.complete && cached.naturalWidth > 0) {
+          return cached;
+        }
+        if (onReady && !cached._boundReady) {
+          cached._boundReady = true;
+          cached.addEventListener("load", onReady, { once: true });
+        }
+        return null;
+      }
+
+      const img = new Image();
+      img._boundReady = Boolean(onReady);
+      if (onReady) {
+        img.addEventListener("load", onReady, { once: true });
+      }
+      img.addEventListener("error", () => {
+        // Якщо файл відсутній або не завантажився, полотно залишається працездатним
+      }, { once: true });
+      img.src = src;
+      templateImageCache.set(src, img);
+      return null;
+    }
+
+    // Вписування зображення шаблону в полотно без викривлення пропорцій
+    function drawFittedImage(ctx, img, width, height) {
+      if (!img || !img.naturalWidth || !img.naturalHeight) return;
+      ctx.fillStyle = "#141226";
+      ctx.fillRect(0, 0, width, height);
+
+      const imgRatio = img.naturalWidth / img.naturalHeight;
+      const canvasRatio = width / height;
+      let drawW = width;
+      let drawH = height;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (imgRatio > canvasRatio) {
+        drawH = width / imgRatio;
+        offsetY = (height - drawH) / 2;
+      } else {
+        drawW = height * imgRatio;
+        offsetX = (width - drawW) / 2;
+      }
+
+      ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+    }
+
+    function normalizeFontFamilyKey(key) {
+      if (key === "Press Start 2P" || key === "Rubik Mono One" || key === "PT Serif Caption") {
+        return key;
+      }
+      return "PT Serif Caption";
+    }
+
+    const state = {
+      currentTemplateIndex: 0,
+      aspectRatio: "4:3",
+      customImage: null,
+      photoFilters: { crt: false, pixel: false, neon: false },
+      textBlocks: [],
+      selectedTextId: null,
+      editingTextId: null,
+      nextBlockId: 1,
+      stickers: [],
+      selectedStickerId: null,
+      nextStickerId: 1,
+      layerOrder: [],
+      lastDeletedItem: null,
+      undoStack: [],
+      redoStack: []
+    };
+
+    const memeStage = document.getElementById("memeStage");
+    const bgCanvas = document.getElementById("bgCanvas");
+    const bgCtx = bgCanvas.getContext("2d");
+    const textOverlayLayer = document.getElementById("textOverlayLayer");
+    const aspectRatioLabel = document.getElementById("aspectRatioLabel");
+    const templateCounterBadge = document.getElementById("templateCounterBadge");
+    const activeTemplateTitle = document.getElementById("activeTemplateTitle");
+    const activeTemplateDesc = document.getElementById("activeTemplateDesc");
+    const statusMessage = document.getElementById("statusMessage");
+
+    const addTextBtn = document.getElementById("addTextBtn");
+    const deleteTextBtn = document.getElementById("deleteTextBtn");
+    const deleteTextBtnWrap = document.getElementById("deleteTextBtnWrap");
+    const undoActionBtn = document.getElementById("undoActionBtn");
+    const redoActionBtn = document.getElementById("redoActionBtn");
+    const openTemplatesBtn = document.getElementById("openTemplatesBtn");
+    const randomTemplateBtn = document.getElementById("randomTemplateBtn");
+    const randomMemeBtn = document.getElementById("randomMemeBtn");
+    const customImageBtn = document.getElementById("customImageBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const imageFileInput = document.getElementById("imageFileInput");
+
+    const filterCrtCheckbox = document.getElementById("filterCrtCheckbox");
+    const filterPixelCheckbox = document.getElementById("filterPixelCheckbox");
+    const filterNeonCheckbox = document.getElementById("filterNeonCheckbox");
+
+    const stickerScaleRange = document.getElementById("stickerScaleRange");
+    const stickerScaleLabel = document.getElementById("stickerScaleLabel");
+    const stickerRotateRange = document.getElementById("stickerRotateRange");
+    const stickerRotateLabel = document.getElementById("stickerRotateLabel");
+    const stickerFlipBtn = document.getElementById("stickerFlipBtn");
+
+    const textEditorInput = document.getElementById("textEditorInput");
+    const fontSizeRange = document.getElementById("fontSizeRange");
+    const fontSizeValueLabel = document.getElementById("fontSizeValueLabel");
+    const decreaseFontBtn = document.getElementById("decreaseFontBtn");
+    const increaseFontBtn = document.getElementById("increaseFontBtn");
+    const fontSizeSelect = document.getElementById("fontSizeSelect");
+    const fontColorPicker = document.getElementById("fontColorPicker");
+    const fontFamilySelect = document.getElementById("fontFamilySelect");
+    const strokeWidthRange = document.getElementById("strokeWidthRange");
+    const strokeWidthLabel = document.getElementById("strokeWidthLabel");
+    const strokeColorPicker = document.getElementById("strokeColorPicker");
+    const toggleCaseBtn = document.getElementById("toggleCaseBtn");
+    const centerTextBtn = document.getElementById("centerTextBtn");
+    const bringForwardBtn = document.getElementById("bringForwardBtn");
+    const sendBackwardBtn = document.getElementById("sendBackwardBtn");
+    const selectedBlockLabel = document.getElementById("selectedBlockLabel");
+
+    const exportFormatSelect = document.getElementById("exportFormatSelect");
+    const exportScaleSelect = document.getElementById("exportScaleSelect");
+    const exportQualityRange = document.getElementById("exportQualityRange");
+    const exportQualityLabel = document.getElementById("exportQualityLabel");
+    const downloadPngBtn = document.getElementById("downloadPngBtn");
+    const downloadPngBtnWrap = document.getElementById("downloadPngBtnWrap");
+    const copyImageBtn = document.getElementById("copyImageBtn");
+    const shareImageBtn = document.getElementById("shareImageBtn");
+
+    const feedbackBanner = document.getElementById("feedbackBanner");
+    const feedbackMessage = document.getElementById("feedbackMessage");
+    const undoDeleteBtn = document.getElementById("undoDeleteBtn");
+
+    const templatesModal = document.getElementById("templatesModal");
+    const closeTemplatesBtn = document.getElementById("closeTemplatesBtn");
+    const templatesGrid = document.getElementById("templatesGrid");
+
+    let feedbackTimer = null;
+
+    function setStatus(msg) {
+      if (statusMessage) statusMessage.textContent = msg;
+    }
+
+    function showFeedback(msg, allowUndo = false) {
+      if (!feedbackBanner || !feedbackMessage) return;
+      feedbackMessage.textContent = msg;
+      if (undoDeleteBtn) {
+        undoDeleteBtn.classList.toggle("hidden", !allowUndo);
+        undoDeleteBtn.classList.toggle("inline-flex", allowUndo);
+      }
+      feedbackBanner.classList.remove("hidden");
+      feedbackBanner.classList.add("flex");
+
+      if (feedbackTimer) clearTimeout(feedbackTimer);
+      feedbackTimer = setTimeout(() => {
+        feedbackBanner.classList.add("hidden");
+        feedbackBanner.classList.remove("flex");
+      }, 4500);
+    }
+
+    function getStageDimensions(containerWidth) {
+      const ratioCfg = ASPECT_RATIOS[state.aspectRatio] || ASPECT_RATIOS["4:3"];
+      const width = Math.max(240, Math.round(containerWidth || REFERENCE_STAGE_WIDTH));
+      const height = Math.max(180, Math.round(width / ratioCfg.ratio));
+      return { width, height };
+    }
+
+    function getExportDimensions() {
+      const ratioCfg = ASPECT_RATIOS[state.aspectRatio] || ASPECT_RATIOS["4:3"];
+      const scale = Number(exportScaleSelect?.value) || 1;
+      return {
+        width: Math.round(ratioCfg.baseW * scale),
+        height: Math.round(ratioCfg.baseH * scale),
+        baseW: ratioCfg.baseW
+      };
+    }
+
+    function getCssFontFamily(familyKey) {
+      const norm = normalizeFontFamilyKey(familyKey);
+      if (norm === "Press Start 2P") return "'Press Start 2P', monospace";
+      if (norm === "Rubik Mono One") return "'Rubik Mono One', sans-serif";
+      return "'PT Serif Caption', serif";
+    }
+
+    function ensureLayerOrder() {
+      const validKeys = new Set();
+      state.textBlocks.forEach((b) => validKeys.add(`text:${b.id}`));
+      state.stickers.forEach((s) => validKeys.add(`sticker:${s.id}`));
+
+      state.layerOrder = state.layerOrder.filter((k) => validKeys.has(k));
+      validKeys.forEach((k) => {
+        if (!state.layerOrder.includes(k)) {
+          state.layerOrder.push(k);
+        }
+      });
+    }
+
+    function buildSnapshot() {
+      return JSON.stringify({
+        currentTemplateIndex: state.currentTemplateIndex,
+        aspectRatio: state.aspectRatio,
+        photoFilters: state.photoFilters,
+        textBlocks: state.textBlocks,
+        stickers: state.stickers,
+        layerOrder: state.layerOrder,
+        selectedTextId: state.selectedTextId,
+        selectedStickerId: state.selectedStickerId,
+        nextBlockId: state.nextBlockId,
+        nextStickerId: state.nextStickerId
+      });
+    }
+
+    function saveDraftToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, buildSnapshot());
+      } catch (err) {
+        // Ігноруємо помилки квоти сховища
+      }
+    }
+
+    function clearDraftFromStorage() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        // Ігноруємо помилки доступу до localStorage
+      }
+    }
+
+    function applySnapshot(snapshotStr) {
+      const data = JSON.parse(snapshotStr);
+      state.currentTemplateIndex = Number.isInteger(data.currentTemplateIndex)
+        ? Math.max(0, Math.min(TEMPLATES.length - 1, data.currentTemplateIndex))
+        : 0;
+      state.aspectRatio = ASPECT_RATIOS[data.aspectRatio] ? data.aspectRatio : "4:3";
+      state.photoFilters = {
+        crt: Boolean(data.photoFilters?.crt),
+        pixel: Boolean(data.photoFilters?.pixel),
+        neon: Boolean(data.photoFilters?.neon)
+      };
+      state.textBlocks = Array.isArray(data.textBlocks)
+        ? data.textBlocks.map((b) => ({
+            id: Number(b.id) || 1,
+            text: String(b.text ?? ""),
+            xPercent: Number.isFinite(Number(b.xPercent)) ? Number(b.xPercent) : 50,
+            yPercent: Number.isFinite(Number(b.yPercent)) ? Number(b.yPercent) : 50,
+            widthPercent: Number.isFinite(Number(b.widthPercent)) ? Number(b.widthPercent) : 86,
+            fontSize: Number.isFinite(Number(b.fontSize)) ? Number(b.fontSize) : 24,
+            color: b.color || "#F4F1FF",
+            strokeColor: b.strokeColor || "#141226",
+            strokeWidth: Number.isFinite(Number(b.strokeWidth)) ? Number(b.strokeWidth) : 2,
+            fontFamily: normalizeFontFamilyKey(b.fontFamily)
+          }))
+        : [];
+      state.stickers = Array.isArray(data.stickers)
+        ? data.stickers.map((s) => ({
+            id: Number(s.id) || 1,
+            type: s.type || "paw",
+            xPercent: Number.isFinite(Number(s.xPercent)) ? Number(s.xPercent) : 50,
+            yPercent: Number.isFinite(Number(s.yPercent)) ? Number(s.yPercent) : 50,
+            scale: Number.isFinite(Number(s.scale)) ? Number(s.scale) : 100,
+            rotation: Number.isFinite(Number(s.rotation)) ? Number(s.rotation) : 0,
+            flipX: Boolean(s.flipX)
+          }))
+        : [];
+      state.nextBlockId = Number(data.nextBlockId) || (state.textBlocks.length + 1);
+      state.nextStickerId = Number(data.nextStickerId) || (state.stickers.length + 1);
+      state.selectedTextId = data.selectedTextId ?? state.textBlocks[0]?.id ?? null;
+      state.selectedStickerId = data.selectedStickerId ?? null;
+      state.editingTextId = null;
+      state.layerOrder = Array.isArray(data.layerOrder) ? data.layerOrder.slice() : [];
+      ensureLayerOrder();
+
+      memeStage.dataset.ratio = state.aspectRatio;
+      aspectRatioLabel.textContent = ASPECT_RATIOS[state.aspectRatio].label;
+      document.querySelectorAll(".ratio-btn").forEach((btn) => {
+        const active = btn.dataset.ratio === state.aspectRatio;
+        btn.style.borderColor = active ? "#FF7A2F" : "#00E5FF";
+        btn.style.color = active ? "#FF7A2F" : "#F4F1FF";
+      });
+
+      const tpl = TEMPLATES[state.currentTemplateIndex];
+      templateCounterBadge.textContent = `#${String(tpl.id).padStart(2, "0")} / 15`;
+      activeTemplateTitle.textContent = tpl.title;
+      activeTemplateDesc.textContent = tpl.desc;
+
+      filterCrtCheckbox.checked = state.photoFilters.crt;
+      filterPixelCheckbox.checked = state.photoFilters.pixel;
+      filterNeonCheckbox.checked = state.photoFilters.neon;
+    }
+
+    function pushHistory() {
+      state.undoStack.push(buildSnapshot());
+      if (state.undoStack.length > 35) state.undoStack.shift();
+      state.redoStack = [];
+      updateHistoryButtons();
+      saveDraftToStorage();
+    }
+
+    function updateHistoryButtons() {
+      undoActionBtn.disabled = state.undoStack.length === 0;
+      redoActionBtn.disabled = state.redoStack.length === 0;
+    }
+
+    function loadDraftFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        applySnapshot(raw);
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function initDefaultTextsForTemplate(template) {
+      state.textBlocks = [
+        {
+          id: state.nextBlockId++,
+          text: template.topText,
+          xPercent: 50,
+          yPercent: 14,
+          widthPercent: 86,
+          fontSize: 24,
+          color: "#F4F1FF",
+          strokeColor: "#141226",
+          strokeWidth: 2,
+          fontFamily: "PT Serif Caption"
+        },
+        {
+          id: state.nextBlockId++,
+          text: template.bottomText,
+          xPercent: 50,
+          yPercent: 86,
+          widthPercent: 86,
+          fontSize: 24,
+          color: "#F4F1FF",
+          strokeColor: "#141226",
+          strokeWidth: 2,
+          fontFamily: "PT Serif Caption"
+        }
+      ];
+      state.stickers = [];
+      state.layerOrder = state.textBlocks.map((b) => `text:${b.id}`);
+      state.selectedTextId = state.textBlocks[0]?.id ?? null;
+      state.selectedStickerId = null;
+      state.editingTextId = null;
+    }
+
+    function hasExportableContent() {
+      const hasNonEmptyText = state.textBlocks.some((b) => String(b.text || "").trim().length > 0);
+      const hasStickers = state.stickers.length > 0;
+      return hasNonEmptyText || hasStickers;
+    }
+
+    function syncExportAvailability() {
+      const canExport = hasExportableContent();
+      downloadPngBtn.disabled = !canExport;
+      downloadPngBtnWrap.classList.toggle("is-disabled", !canExport);
+      copyImageBtn.disabled = !canExport;
+      shareImageBtn.disabled = !canExport;
+    }
+
+    function syncDeleteButtonAvailability() {
+      const hasSelection = Boolean(state.selectedTextId || state.selectedStickerId);
+      deleteTextBtn.disabled = !hasSelection;
+      deleteTextBtnWrap.classList.toggle("is-disabled", !hasSelection);
+      deleteTextBtn.title = hasSelection
+        ? "Видалити обраний елемент (Delete)"
+        : "Спершу виберіть текст або наліпку";
+    }
+
+    function syncEditorPanelWithSelectedBlock() {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      const sticker = state.stickers.find((s) => s.id === state.selectedStickerId);
+
+      if (block) {
+        selectedBlockLabel.textContent = `Блок #${block.id}`;
+        textEditorInput.disabled = false;
+        fontSizeRange.disabled = false;
+        fontSizeSelect.disabled = false;
+        fontColorPicker.disabled = false;
+        fontFamilySelect.disabled = false;
+        strokeWidthRange.disabled = false;
+        strokeColorPicker.disabled = false;
+        decreaseFontBtn.disabled = false;
+        increaseFontBtn.disabled = false;
+        toggleCaseBtn.disabled = false;
+        centerTextBtn.disabled = false;
+        bringForwardBtn.disabled = false;
+        sendBackwardBtn.disabled = false;
+
+        if (document.activeElement !== textEditorInput) {
+          textEditorInput.value = block.text;
+        }
+        fontSizeRange.value = String(block.fontSize);
+        fontSizeValueLabel.textContent = `${block.fontSize}px`;
+        fontSizeSelect.value = ["20", "24", "30", "36"].includes(String(block.fontSize))
+          ? String(block.fontSize)
+          : "24";
+        fontColorPicker.value = block.color || "#F4F1FF";
+        fontFamilySelect.value = normalizeFontFamilyKey(block.fontFamily);
+        strokeWidthRange.value = String(block.strokeWidth ?? 2);
+        strokeWidthLabel.textContent = `${block.strokeWidth ?? 2}px`;
+        strokeColorPicker.value = block.strokeColor || "#141226";
+      } else {
+        selectedBlockLabel.textContent = sticker ? `Наліпка #${sticker.id}` : "Нічого не обрано";
+        textEditorInput.disabled = true;
+        fontSizeRange.disabled = true;
+        fontSizeSelect.disabled = true;
+        fontColorPicker.disabled = true;
+        fontFamilySelect.disabled = true;
+        strokeWidthRange.disabled = true;
+        strokeColorPicker.disabled = true;
+        decreaseFontBtn.disabled = true;
+        increaseFontBtn.disabled = true;
+        toggleCaseBtn.disabled = true;
+        centerTextBtn.disabled = true;
+        bringForwardBtn.disabled = !sticker;
+        sendBackwardBtn.disabled = !sticker;
+        if (document.activeElement !== textEditorInput) {
+          textEditorInput.value = "";
+        }
+      }
+
+      if (sticker) {
+        stickerScaleRange.disabled = false;
+        stickerRotateRange.disabled = false;
+        stickerFlipBtn.disabled = false;
+        stickerScaleRange.value = String(sticker.scale || 100);
+        stickerScaleLabel.textContent = `${sticker.scale || 100}%`;
+        stickerRotateRange.value = String(sticker.rotation || 0);
+        stickerRotateLabel.textContent = `${sticker.rotation || 0}°`;
+      } else {
+        stickerScaleRange.disabled = true;
+        stickerRotateRange.disabled = true;
+        stickerFlipBtn.disabled = true;
+      }
+
+      syncDeleteButtonAvailability();
+      syncExportAvailability();
+    }
+
+    function drawSanashaPixelCat(ctx, cx, cy, scale = 4, mood = "normal") {
+      const p = Math.max(2, Math.round(scale));
+      const x0 = Math.round(cx - 8 * p);
+      const y0 = Math.round(cy - 8 * p);
+
+      ctx.save();
+      ctx.fillStyle = "#FF7A2F";
+      ctx.fillRect(x0 + 2 * p, y0 + 1 * p, 3 * p, 3 * p);
+      ctx.fillRect(x0 + 11 * p, y0 + 1 * p, 3 * p, 3 * p);
+      ctx.fillStyle = "#00E5FF";
+      ctx.fillRect(x0 + 3 * p, y0 + 2 * p, 1 * p, 2 * p);
+      ctx.fillRect(x0 + 12 * p, y0 + 2 * p, 1 * p, 2 * p);
+
+      ctx.fillStyle = "#FF7A2F";
+      ctx.fillRect(x0 + 2 * p, y0 + 4 * p, 12 * p, 7 * p);
+      ctx.fillRect(x0 + 4 * p, y0 + 11 * p, 8 * p, 4 * p);
+
+      ctx.fillStyle = "#F4F1FF";
+      ctx.fillRect(x0 + 6 * p, y0 + 7 * p, 4 * p, 3 * p);
+      ctx.fillRect(x0 + 6 * p, y0 + 11 * p, 4 * p, 3 * p);
+
+      if (mood === "surprise") {
+        ctx.fillStyle = "#F4F1FF";
+        ctx.fillRect(x0 + 4 * p, y0 + 5 * p, 3 * p, 3 * p);
+        ctx.fillRect(x0 + 9 * p, y0 + 5 * p, 3 * p, 3 * p);
+        ctx.fillStyle = "#141226";
+        ctx.fillRect(x0 + 5 * p, y0 + 6 * p, 1 * p, 1 * p);
+        ctx.fillRect(x0 + 10 * p, y0 + 6 * p, 1 * p, 1 * p);
+      } else {
+        ctx.fillStyle = "#141226";
+        ctx.fillRect(x0 + 4 * p, y0 + 6 * p, 2 * p, 2 * p);
+        ctx.fillRect(x0 + 10 * p, y0 + 6 * p, 2 * p, 2 * p);
+        ctx.fillStyle = "#00E5FF";
+        ctx.fillRect(x0 + 4 * p, y0 + 6 * p, 1 * p, 1 * p);
+        ctx.fillRect(x0 + 10 * p, y0 + 6 * p, 1 * p, 1 * p);
+      }
+
+      ctx.fillStyle = "#141226";
+      ctx.fillRect(x0 + 7 * p, y0 + 8 * p, 2 * p, 1 * p);
+      ctx.fillRect(x0 + 1 * p, y0 + 7 * p, 2 * p, 1 * p);
+      ctx.fillRect(x0 + 13 * p, y0 + 7 * p, 2 * p, 1 * p);
+      ctx.restore();
+    }
+
+    function applyPhotoEffects(ctx, width, height) {
+      if (state.photoFilters.pixel && width > 40 && height > 40) {
+        const blockSize = Math.max(4, Math.round(width / 120));
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = Math.max(1, Math.floor(width / blockSize));
+        tempCanvas.height = Math.max(1, Math.floor(height / blockSize));
+        const tCtx = tempCanvas.getContext("2d");
+        tCtx.imageSmoothingEnabled = false;
+        tCtx.drawImage(ctx.canvas, 0, 0, tempCanvas.width, tempCanvas.height);
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(tempCanvas, 0, 0, width, height);
+        ctx.restore();
+      }
+
+      if (state.photoFilters.crt) {
+        ctx.save();
+        ctx.fillStyle = "rgba(20, 18, 38, 0.28)";
+        for (let y = 0; y < height; y += 4) {
+          ctx.fillRect(0, y, width, 2);
+        }
+        ctx.restore();
+      }
+
+      if (state.photoFilters.neon) {
+        ctx.save();
+        ctx.strokeStyle = "#00E5FF";
+        ctx.lineWidth = Math.max(4, Math.round(width * 0.01));
+        ctx.strokeRect(6, 6, width - 12, height - 12);
+        ctx.strokeStyle = "#FF7A2F";
+        ctx.lineWidth = Math.max(2, Math.round(width * 0.005));
+        ctx.strokeRect(14, 14, width - 28, height - 28);
+        ctx.restore();
+      }
+    }
+
+    function drawSceneToCanvas(ctx, width, height) {
+      ctx.clearRect(0, 0, width, height);
+
+      if (state.customImage) {
+        const img = state.customImage;
+        ctx.fillStyle = "#141226";
+        ctx.fillRect(0, 0, width, height);
+
+        const imgRatio = img.width / img.height;
+        const canvasRatio = width / height;
+        let drawW = width;
+        let drawH = height;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        if (imgRatio > canvasRatio) {
+          drawH = width / imgRatio;
+          offsetY = (height - drawH) / 2;
+        } else {
+          drawW = height * imgRatio;
+          offsetX = (width - drawW) / 2;
+        }
+
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        applyPhotoEffects(ctx, width, height);
+        return;
+      }
+
+      const tpl = TEMPLATES[state.currentTemplateIndex] || TEMPLATES[0];
+
+      if (tpl.imageSrc) {
+        const loadedImg = loadTemplateImage(tpl.imageSrc, () => {
+          if (!state.customImage && (TEMPLATES[state.currentTemplateIndex] || TEMPLATES[0]) === tpl) {
+            syncCanvasAndRedraw();
+          }
+        });
+        if (loadedImg) {
+          drawFittedImage(ctx, loadedImg, width, height);
+          applyPhotoEffects(ctx, width, height);
+          return;
+        }
+      }
+
+      ctx.fillStyle = "#141226";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.strokeStyle = "rgba(0, 229, 255, 0.12)";
+      ctx.lineWidth = 1;
+      const step = Math.max(16, Math.round(width / 24));
+      for (let x = 0; x <= width; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      const boxW = Math.min(width * 0.72, 460);
+      const boxH = Math.min(height * 0.52, 240);
+      const boxX = (width - boxW) / 2;
+      const boxY = (height - boxH) / 2;
+
+      ctx.fillStyle = "#241F42";
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+
+      ctx.strokeStyle = "#00E5FF";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      ctx.fillStyle = "#FF7A2F";
+      ctx.fillRect(boxX, boxY, boxW, 28);
+
+      ctx.fillStyle = "#141226";
+      ctx.font = "bold 11px 'Press Start 2P', monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`MUSEUM // ${tpl.title.toUpperCase()}`, boxX + 10, boxY + 14);
+
+      const catScale = Math.max(2, Math.round(Math.min(boxW, boxH) / 46));
+      const catX = boxX + boxW * 0.28;
+      const catY = boxY + boxH * 0.64;
+
+      if (tpl.scene === "loading_99") {
+        const barX = boxX + boxW * 0.45;
+        const barY = boxY + boxH * 0.52;
+        const barW = boxW * 0.46;
+        const barH = 24;
+        ctx.fillStyle = "#141226";
+        ctx.fillRect(barX, barY, barW, barH);
+        ctx.fillStyle = "#00E5FF";
+        ctx.fillRect(barX + 3, barY + 3, (barW - 6) * 0.99, barH - 6);
+        ctx.strokeStyle = "#FF7A2F";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(barX, barY, barW, barH);
+        drawSanashaPixelCat(ctx, catX, catY, catScale, "normal");
+      } else if (tpl.scene === "floppy_error") {
+        const fX = boxX + boxW * 0.56;
+        const fY = boxY + 42;
+        const fSize = Math.max(58, Math.round(catScale * 12));
+        ctx.fillStyle = "#141226";
+        ctx.fillRect(fX, fY, fSize, fSize);
+        ctx.strokeStyle = "#FF7A2F";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(fX, fY, fSize, fSize);
+        ctx.fillStyle = "#00E5FF";
+        ctx.fillRect(fX + fSize * 0.22, fY + 4, fSize * 0.56, fSize * 0.24);
+        ctx.fillStyle = "#FF7A2F";
+        ctx.fillRect(fX + 6, fY + fSize * 0.42, fSize - 12, fSize * 0.42);
+        drawSanashaPixelCat(ctx, catX, catY, catScale, "surprise");
+      } else {
+        drawSanashaPixelCat(ctx, catX, catY, catScale, tpl.scene === "crt_surprise" ? "surprise" : "normal");
+        const floppyX = boxX + boxW * 0.62;
+        const floppyY = boxY + boxH * 0.44;
+        const floppySize = Math.max(44, Math.round(catScale * 10));
+        ctx.fillStyle = "#141226";
+        ctx.fillRect(floppyX, floppyY, floppySize, floppySize);
+        ctx.strokeStyle = "#FF7A2F";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(floppyX, floppyY, floppySize, floppySize);
+        ctx.fillStyle = "#00E5FF";
+        ctx.fillRect(floppyX + floppySize * 0.22, floppyY + 4, floppySize * 0.56, floppySize * 0.28);
+      }
+
+      applyPhotoEffects(ctx, width, height);
+    }
+
+    function syncCanvasAndRedraw() {
+      try {
+        const rect = memeStage ? memeStage.getBoundingClientRect() : { width: REFERENCE_STAGE_WIDTH };
+        const dpr = window.devicePixelRatio || 1;
+        const { width: w, height: h } = getStageDimensions(rect.width || REFERENCE_STAGE_WIDTH);
+
+        bgCanvas.width = Math.max(1, Math.round(w * dpr));
+        bgCanvas.height = Math.max(1, Math.round(h * dpr));
+
+        bgCtx.save();
+        bgCtx.scale(dpr, dpr);
+        drawSceneToCanvas(bgCtx, w, h);
+        bgCtx.restore();
+      } catch (err) {
+        console.error("Помилка перемальовування полотна:", err);
+      }
+    }
+
+    function drawStickerToCanvas(ctx, sticker, cx, cy, baseSizePx = 48) {
+      const scaleFactor = (sticker.scale || 100) / 100;
+      const sizePx = Math.max(16, Math.round(baseSizePx * scaleFactor));
+      const p = Math.max(2, Math.round(sizePx / 12));
+      const x0 = Math.round(-6 * p);
+      const y0 = Math.round(-6 * p);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(((sticker.rotation || 0) * Math.PI) / 180);
+      if (sticker.flipX) ctx.scale(-1, 1);
+
+      if (sticker.type === "paw") {
+        ctx.fillStyle = "#FF7A2F";
+        ctx.fillRect(x0 + 2 * p, y0 + 2 * p, 2 * p, 2 * p);
+        ctx.fillRect(x0 + 5 * p, y0 + 1 * p, 2 * p, 2 * p);
+        ctx.fillRect(x0 + 8 * p, y0 + 2 * p, 2 * p, 2 * p);
+        ctx.fillStyle = "#00E5FF";
+        ctx.fillRect(x0 + 3 * p, y0 + 5 * p, 6 * p, 4 * p);
+        ctx.fillRect(x0 + 4 * p, y0 + 4 * p, 4 * p, 6 * p);
+      } else if (sticker.type === "fish") {
+        ctx.fillStyle = "#00E5FF";
+        ctx.fillRect(x0 + 2 * p, y0 + 4 * p, 6 * p, 4 * p);
+        ctx.fillRect(x0 + 8 * p, y0 + 3 * p, 2 * p, 2 * p);
+        ctx.fillRect(x0 + 8 * p, y0 + 7 * p, 2 * p, 2 * p);
+        ctx.fillStyle = "#FF7A2F";
+        ctx.fillRect(x0 + 4 * p, y0 + 5 * p, 2 * p, 2 * p);
+      } else if (sticker.type === "heart") {
+        ctx.fillStyle = "#FF7A2F";
+        ctx.fillRect(x0 + 2 * p, y0 + 3 * p, 3 * p, 2 * p);
+        ctx.fillRect(x0 + 7 * p, y0 + 3 * p, 3 * p, 2 * p);
+        ctx.fillRect(x0 + 1 * p, y0 + 4 * p, 10 * p, 3 * p);
+        ctx.fillRect(x0 + 2 * p, y0 + 7 * p, 8 * p, 2 * p);
+        ctx.fillRect(x0 + 4 * p, y0 + 9 * p, 4 * p, 2 * p);
+      } else {
+        ctx.fillStyle = "#241F42";
+        ctx.fillRect(x0 + 2 * p, y0 + 1 * p, 8 * p, 10 * p);
+        ctx.fillStyle = "#00E5FF";
+        ctx.fillRect(x0 + 4 * p, y0 + 2 * p, 4 * p, 2 * p);
+        ctx.fillStyle = "#FF7A2F";
+        ctx.fillRect(x0 + 3 * p, y0 + 6 * p, 6 * p, 4 * p);
+      }
+      ctx.restore();
+    }
+
+    function createStickerSvgElement(sticker) {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      const pxSize = Math.max(20, Math.round(48 * ((sticker.scale || 100) / 100)));
+      svg.setAttribute("width", String(pxSize));
+      svg.setAttribute("height", String(pxSize));
+      svg.setAttribute("viewBox", "0 0 12 12");
+      svg.setAttribute("shape-rendering", "crispEdges");
+      svg.setAttribute("aria-hidden", "true");
+      svg.style.transform = `rotate(${sticker.rotation || 0}deg) scaleX(${sticker.flipX ? -1 : 1})`;
+
+      const addRect = (x, y, w, h, fill) => {
+        const r = document.createElementNS(ns, "rect");
+        r.setAttribute("x", String(x));
+        r.setAttribute("y", String(y));
+        r.setAttribute("width", String(w));
+        r.setAttribute("height", String(h));
+        r.setAttribute("fill", fill);
+        svg.appendChild(r);
+      };
+
+      if (sticker.type === "paw") {
+        addRect(2, 2, 2, 2, "#FF7A2F");
+        addRect(5, 1, 2, 2, "#FF7A2F");
+        addRect(8, 2, 2, 2, "#FF7A2F");
+        addRect(3, 5, 6, 4, "#00E5FF");
+        addRect(4, 4, 4, 6, "#00E5FF");
+      } else if (sticker.type === "fish") {
+        addRect(2, 4, 6, 4, "#00E5FF");
+        addRect(8, 3, 2, 2, "#00E5FF");
+        addRect(8, 7, 2, 2, "#00E5FF");
+        addRect(4, 5, 2, 2, "#FF7A2F");
+      } else if (sticker.type === "heart") {
+        addRect(2, 3, 3, 2, "#FF7A2F");
+        addRect(7, 3, 3, 2, "#FF7A2F");
+        addRect(1, 4, 10, 3, "#FF7A2F");
+        addRect(2, 7, 8, 2, "#FF7A2F");
+        addRect(4, 9, 4, 2, "#FF7A2F");
+      } else {
+        addRect(2, 1, 8, 10, "#241F42");
+        addRect(4, 2, 4, 2, "#00E5FF");
+        addRect(3, 6, 6, 4, "#FF7A2F");
+      }
+      return svg;
+    }
+
+    function getTextStrokeShadow(block) {
+      const w = Math.max(0, Number(block.strokeWidth ?? 2));
+      if (w === 0) return "none";
+      const c = block.strokeColor || "#141226";
+      return `-${w}px -${w}px 0 ${c}, ${w}px -${w}px 0 ${c}, -${w}px ${w}px 0 ${c}, ${w}px ${w}px 0 ${c}, 0 ${w + 1}px 0 ${c}`;
+    }
+
+    function attachTextResizeHandles(el, block) {
+      const handles = [
+        { cls: "handle-nw", mode: "prop", icon: "⤡" },
+        { cls: "handle-ne", mode: "prop", icon: "⤢" },
+        { cls: "handle-sw", mode: "prop", icon: "⤢" },
+        { cls: "handle-se", mode: "prop", icon: "⤡" },
+        { cls: "handle-w", mode: "width", sx: -1, icon: "↔" },
+        { cls: "handle-e", mode: "width", sx: 1, icon: "↔" },
+        { cls: "handle-n", mode: "height", sy: -1, icon: "↕" },
+        { cls: "handle-s", mode: "height", sy: 1, icon: "↕" }
+      ];
+
+      handles.forEach((h) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `resize-handle ${h.cls}`;
+        btn.textContent = h.icon;
+        btn.title = h.mode === "prop"
+          ? "Пропорційна зміна розміру"
+          : h.mode === "width"
+          ? "Зміна ширини блока"
+          : "Зміна висоти / розміру шрифту";
+
+        btn.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          pushHistory();
+
+          const stageRect = memeStage.getBoundingClientRect();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origFontSize = block.fontSize;
+          const origWidthPercent = block.widthPercent || 86;
+
+          btn.setPointerCapture(e.pointerId);
+
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            const dy = ev.clientY - startY;
+
+            if (h.mode === "prop") {
+              const delta = Math.round((dx + dy) * 0.25);
+              block.fontSize = Math.max(14, Math.min(64, origFontSize + delta));
+            } else if (h.mode === "width") {
+              const deltaW = ((dx * (h.sx || 1)) / Math.max(1, stageRect.width)) * 100 * 2;
+              block.widthPercent = Math.max(24, Math.min(94, origWidthPercent + deltaW));
+            } else if (h.mode === "height") {
+              const deltaH = Math.round((dy * (h.sy || 1)) * 0.35);
+              block.fontSize = Math.max(14, Math.min(64, origFontSize + deltaH));
+            }
+
+            renderTextBlocks();
+            syncEditorPanelWithSelectedBlock();
+          };
+
+          const onUp = () => {
+            btn.removeEventListener("pointermove", onMove);
+            btn.removeEventListener("pointerup", onUp);
+            saveDraftToStorage();
+          };
+
+          btn.addEventListener("pointermove", onMove);
+          btn.addEventListener("pointerup", onUp);
+        });
+
+        el.appendChild(btn);
+      });
+    }
+
+    function renderTextBlocks() {
+      ensureLayerOrder();
+      textOverlayLayer.innerHTML = "";
+
+      const stageRect = memeStage.getBoundingClientRect();
+      const stageWidth = Math.max(240, stageRect.width || REFERENCE_STAGE_WIDTH);
+      const uiScale = stageWidth / REFERENCE_STAGE_WIDTH;
+
+      state.layerOrder.forEach((key, zIdx) => {
+        const [kind, idStr] = key.split(":");
+        const idNum = Number(idStr);
+
+        if (kind === "text") {
+          const block = state.textBlocks.find((b) => b.id === idNum);
+          if (!block) return;
+
+          const isSelected = block.id === state.selectedTextId && state.selectedStickerId === null;
+          const isEditing = block.id === state.editingTextId;
+          const effectiveFontSize = Math.max(12, Math.round(block.fontSize * uiScale));
+
+          const el = document.createElement("div");
+          el.className = "meme-text-box";
+          el.style.zIndex = String(zIdx + 1);
+          if (isSelected) el.classList.add("is-selected");
+          if (isEditing) {
+            el.classList.add("is-editing");
+            el.contentEditable = "true";
+          } else {
+            el.contentEditable = "false";
+          }
+
+          el.style.left = `${block.xPercent}%`;
+          el.style.top = `${block.yPercent}%`;
+          el.style.width = `${block.widthPercent || 86}%`;
+          el.style.fontSize = `${effectiveFontSize}px`;
+          el.style.color = block.color || "#F4F1FF";
+          el.style.fontFamily = getCssFontFamily(block.fontFamily);
+          el.style.textShadow = getTextStrokeShadow(block);
+          el.textContent = block.text;
+          el.dataset.blockId = String(block.id);
+
+          el.addEventListener("input", () => {
+            block.text = el.textContent;
+            if (block.id === state.selectedTextId) {
+              textEditorInput.value = block.text;
+            }
+            syncExportAvailability();
+            saveDraftToStorage();
+          });
+
+          el.addEventListener("blur", () => {
+            if (state.editingTextId === block.id) {
+              state.editingTextId = null;
+              renderTextBlocks();
+            }
+          });
+
+          el.addEventListener("pointerdown", (e) => {
+            if (e.target.classList.contains("resize-handle")) return;
+            if (state.editingTextId === block.id) {
+              e.stopPropagation();
+              return;
+            }
+            e.stopPropagation();
+
+            const wasSelected = state.selectedTextId === block.id && state.selectedStickerId === null;
+            state.selectedTextId = block.id;
+            state.selectedStickerId = null;
+            syncEditorPanelWithSelectedBlock();
+            if (!wasSelected) renderTextBlocks();
+
+            const currentEl = textOverlayLayer.querySelector(`[data-block-id="${block.id}"]`);
+            if (!currentEl) return;
+
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const origX = block.xPercent;
+            const origY = block.yPercent;
+            let moved = false;
+
+            currentEl.setPointerCapture(e.pointerId);
+
+            const onPointerMove = (moveEvent) => {
+              const dxPx = moveEvent.clientX - startX;
+              const dyPx = moveEvent.clientY - startY;
+              if (Math.abs(dxPx) > 4 || Math.abs(dyPx) > 4) {
+                moved = true;
+              }
+              block.xPercent = Math.max(12, Math.min(88, origX + (dxPx / stageRect.width) * 100));
+              block.yPercent = Math.max(10, Math.min(90, origY + (dyPx / stageRect.height) * 100));
+              currentEl.style.left = `${block.xPercent}%`;
+              currentEl.style.top = `${block.yPercent}%`;
+            };
+
+            const onPointerUp = () => {
+              currentEl.removeEventListener("pointermove", onPointerMove);
+              currentEl.removeEventListener("pointerup", onPointerUp);
+              if (moved) {
+                saveDraftToStorage();
+              } else {
+                state.editingTextId = block.id;
+                renderTextBlocks();
+                const editableEl = textOverlayLayer.querySelector(`[data-block-id="${block.id}"]`);
+                if (editableEl) editableEl.focus();
+              }
+            };
+
+            currentEl.addEventListener("pointermove", onPointerMove);
+            currentEl.addEventListener("pointerup", onPointerUp);
+          });
+
+          if (isSelected && !isEditing) {
+            attachTextResizeHandles(el, block);
+          }
+
+          textOverlayLayer.appendChild(el);
+        } else if (kind === "sticker") {
+          const sticker = state.stickers.find((s) => s.id === idNum);
+          if (!sticker) return;
+
+          const sEl = document.createElement("div");
+          sEl.className = "meme-sticker-box";
+          sEl.style.zIndex = String(zIdx + 1);
+          if (sticker.id === state.selectedStickerId) sEl.classList.add("is-selected");
+          sEl.style.left = `${sticker.xPercent}%`;
+          sEl.style.top = `${sticker.yPercent}%`;
+          sEl.dataset.stickerId = String(sticker.id);
+          sEl.appendChild(createStickerSvgElement(sticker));
+
+          sEl.addEventListener("pointerdown", (e) => {
+            e.stopPropagation();
+            state.selectedStickerId = sticker.id;
+            state.selectedTextId = null;
+            state.editingTextId = null;
+            syncEditorPanelWithSelectedBlock();
+            renderTextBlocks();
+
+            const currentEl = textOverlayLayer.querySelector(`[data-sticker-id="${sticker.id}"]`);
+            if (!currentEl) return;
+
+            const startX = e.clientX;
+            const startY = e.clientY;
+            const origX = sticker.xPercent;
+            const origY = sticker.yPercent;
+
+            currentEl.setPointerCapture(e.pointerId);
+
+            const onPointerMove = (moveEvent) => {
+              const dxPx = moveEvent.clientX - startX;
+              const dyPx = moveEvent.clientY - startY;
+              sticker.xPercent = Math.max(8, Math.min(92, origX + (dxPx / stageRect.width) * 100));
+              sticker.yPercent = Math.max(8, Math.min(92, origY + (dyPx / stageRect.height) * 100));
+              currentEl.style.left = `${sticker.xPercent}%`;
+              currentEl.style.top = `${sticker.yPercent}%`;
+            };
+
+            const onPointerUp = () => {
+              currentEl.removeEventListener("pointermove", onPointerMove);
+              currentEl.removeEventListener("pointerup", onPointerUp);
+              saveDraftToStorage();
+            };
+
+            currentEl.addEventListener("pointermove", onPointerMove);
+            currentEl.addEventListener("pointerup", onPointerUp);
+          });
+
+          textOverlayLayer.appendChild(sEl);
+        }
+      });
+
+      syncExportAvailability();
+    }
+
+    function applyAspectRatio(ratioKey, recordHistory = true) {
+      if (!ASPECT_RATIOS[ratioKey]) return;
+      if (recordHistory) pushHistory();
+      state.aspectRatio = ratioKey;
+      memeStage.dataset.ratio = ratioKey;
+      aspectRatioLabel.textContent = ASPECT_RATIOS[ratioKey].label;
+      document.querySelectorAll(".ratio-btn").forEach((btn) => {
+        const active = btn.dataset.ratio === ratioKey;
+        btn.style.borderColor = active ? "#FF7A2F" : "#00E5FF";
+        btn.style.color = active ? "#FF7A2F" : "#F4F1FF";
+      });
+      syncCanvasAndRedraw();
+      renderTextBlocks();
+      saveDraftToStorage();
+    }
+
+    function applyTemplate(index, keepExistingTexts = true) {
+      state.currentTemplateIndex = index;
+      state.customImage = null;
+
+      const tpl = TEMPLATES[index] || TEMPLATES[0];
+      templateCounterBadge.textContent = `#${String(tpl.id).padStart(2, "0")} / 15`;
+      activeTemplateTitle.textContent = tpl.title;
+      activeTemplateDesc.textContent = tpl.desc;
+
+      if (tpl.imageSrc) {
+        loadTemplateImage(tpl.imageSrc, () => {
+          if (!state.customImage && state.currentTemplateIndex === index) {
+            syncCanvasAndRedraw();
+          }
+        });
+      }
+
+      if (!keepExistingTexts || state.textBlocks.length === 0) {
+        initDefaultTextsForTemplate(tpl);
+      }
+
+      syncCanvasAndRedraw();
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      saveDraftToStorage();
+      setStatus(`Шаблон: ${tpl.title}`);
+    }
+
+    function renderTemplatesModalGrid() {
+      templatesGrid.innerHTML = "";
+
+      TEMPLATES.forEach((tpl, idx) => {
+        const card = document.createElement("article");
+        const isCurrent = idx === state.currentTemplateIndex && !state.customImage;
+        card.className = `rounded-[4px] border-2 ${
+          isCurrent ? "border-[#FF7A2F]" : "border-[#00E5FF]"
+        } bg-[#141226] flex flex-col justify-between`;
+        card.style.padding = "12px";
+        card.style.gap = "8px";
+
+        const thumbCanvas = document.createElement("canvas");
+        thumbCanvas.width = 240;
+        thumbCanvas.height = 150;
+        thumbCanvas.className = "w-full h-28 rounded-[4px] border border-[#00E5FF]/30 bg-[#141226] block";
+        const prevIdx = state.currentTemplateIndex;
+        const prevCustom = state.customImage;
+        state.currentTemplateIndex = idx;
+        state.customImage = null;
+        drawSceneToCanvas(thumbCanvas.getContext("2d"), 240, 150);
+        if (tpl.imageSrc) {
+          loadTemplateImage(tpl.imageSrc, () => {
+            const tCtx = thumbCanvas.getContext("2d");
+            const savedIdx = state.currentTemplateIndex;
+            const savedCustom = state.customImage;
+            state.currentTemplateIndex = idx;
+            state.customImage = null;
+            drawSceneToCanvas(tCtx, 240, 150);
+            state.currentTemplateIndex = savedIdx;
+            state.customImage = savedCustom;
+          });
+        }
+        state.currentTemplateIndex = prevIdx;
+        state.customImage = prevCustom;
+
+        const titleRow = document.createElement("div");
+        titleRow.className = "flex items-center justify-between gap-2";
+        titleRow.innerHTML = `
+          <span class="font-heading text-[12px] text-[#00E5FF]">#${String(tpl.id).padStart(2, "0")}</span>
+          <span class="font-heading text-[12px] text-[#FF7A2F] text-right">${tpl.title}</span>
+        `;
+
+        const descEl = document.createElement("p");
+        descEl.className = "font-body text-xs text-[#F4F1FF]";
+        descEl.textContent = tpl.desc;
+
+        const pickBtnWrap = document.createElement("span");
+        pickBtnWrap.className = "ds-btn-wrap";
+        const pickBtn = document.createElement("button");
+        pickBtn.type = "button";
+        pickBtn.className = "ds-btn w-full";
+        pickBtn.textContent = "Обрати";
+        pickBtn.addEventListener("click", () => {
+          pushHistory();
+          applyTemplate(idx, true);
+          closeTemplatesModal();
+        });
+
+        pickBtnWrap.appendChild(pickBtn);
+        card.appendChild(thumbCanvas);
+        card.appendChild(titleRow);
+        card.appendChild(descEl);
+        card.appendChild(pickBtnWrap);
+        templatesGrid.appendChild(card);
+      });
+    }
+
+    function openTemplatesModal() {
+      renderTemplatesModalGrid();
+      templatesModal.classList.remove("hidden");
+      templatesModal.classList.add("flex");
+    }
+
+    function closeTemplatesModal() {
+      templatesModal.classList.add("hidden");
+      templatesModal.classList.remove("flex");
+    }
+
+    function addSticker(type) {
+      pushHistory();
+      const offset = ((state.nextStickerId - 1) % 5) * 4 - 8;
+      const sticker = {
+        id: state.nextStickerId++,
+        type,
+        xPercent: 50 + offset,
+        yPercent: 52 + offset,
+        scale: 100,
+        rotation: 0,
+        flipX: false
+      };
+      state.stickers.push(sticker);
+      state.layerOrder.push(`sticker:${sticker.id}`);
+      state.selectedStickerId = sticker.id;
+      state.selectedTextId = null;
+      state.editingTextId = null;
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      saveDraftToStorage();
+      setStatus("Додано наліпку");
+    }
+
+    function changeSelectedBlockFontSize(delta, recordHistory = true) {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      const minSize = Number(fontSizeRange.min) || 16;
+      const maxSize = Number(fontSizeRange.max) || 48;
+      const nextSize = Math.max(minSize, Math.min(maxSize, (Number(block.fontSize) || 24) + delta));
+      if (nextSize === block.fontSize) return;
+      if (recordHistory) pushHistory();
+      block.fontSize = nextSize;
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      saveDraftToStorage();
+      setStatus(`Розмір: ${nextSize}px`);
+    }
+
+    function moveSelectedLayer(direction) {
+      const key = state.selectedStickerId
+        ? `sticker:${state.selectedStickerId}`
+        : state.selectedTextId
+        ? `text:${state.selectedTextId}`
+        : null;
+      if (!key) return;
+      ensureLayerOrder();
+      const idx = state.layerOrder.indexOf(key);
+      if (idx === -1) return;
+      const targetIdx = direction === "forward" ? idx + 1 : idx - 1;
+      if (targetIdx < 0 || targetIdx >= state.layerOrder.length) return;
+      pushHistory();
+      const [item] = state.layerOrder.splice(idx, 1);
+      state.layerOrder.splice(targetIdx, 0, item);
+      renderTextBlocks();
+      saveDraftToStorage();
+      setStatus(direction === "forward" ? "Переміщено вперед" : "Переміщено назад");
+    }
+
+    function deleteSelectedElement() {
+      if (state.selectedStickerId) {
+        const sIdx = state.stickers.findIndex((s) => s.id === state.selectedStickerId);
+        if (sIdx === -1) return;
+        pushHistory();
+        const [removedSticker] = state.stickers.splice(sIdx, 1);
+        state.layerOrder = state.layerOrder.filter((k) => k !== `sticker:${removedSticker.id}`);
+        state.lastDeletedItem = { kind: "sticker", item: removedSticker, index: sIdx };
+        state.selectedStickerId = state.stickers[Math.min(sIdx, state.stickers.length - 1)]?.id ?? null;
+        renderTextBlocks();
+        syncEditorPanelWithSelectedBlock();
+        saveDraftToStorage();
+        showFeedback("Наліпку видалено.", true);
+        return;
+      }
+
+      if (!state.selectedTextId) return;
+      const idx = state.textBlocks.findIndex((b) => b.id === state.selectedTextId);
+      if (idx === -1) return;
+      pushHistory();
+      const [removed] = state.textBlocks.splice(idx, 1);
+      state.layerOrder = state.layerOrder.filter((k) => k !== `text:${removed.id}`);
+      state.lastDeletedItem = { kind: "text", item: removed, index: idx };
+      state.selectedTextId = state.textBlocks[Math.min(idx, state.textBlocks.length - 1)]?.id ?? null;
+      state.editingTextId = null;
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      saveDraftToStorage();
+      showFeedback("Текстовий блок видалено.", true);
+    }
+
+    document.querySelectorAll(".ratio-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.ratio) applyAspectRatio(btn.dataset.ratio, true);
+      });
+    });
+
+    addTextBtn.addEventListener("click", () => {
+      pushHistory();
+      const newBlock = {
+        id: state.nextBlockId++,
+        text: "Новий підпис Санаші",
+        xPercent: 50,
+        yPercent: 50,
+        widthPercent: 86,
+        fontSize: 24,
+        color: "#F4F1FF",
+        strokeColor: "#141226",
+        strokeWidth: 2,
+        fontFamily: "PT Serif Caption"
+      };
+      state.textBlocks.push(newBlock);
+      state.layerOrder.push(`text:${newBlock.id}`);
+      state.selectedTextId = newBlock.id;
+      state.selectedStickerId = null;
+      state.editingTextId = newBlock.id;
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      saveDraftToStorage();
+      setStatus("Додано текстовий блок");
+    });
+
+    deleteTextBtn.addEventListener("click", deleteSelectedElement);
+
+    undoActionBtn.addEventListener("click", () => {
+      if (state.undoStack.length === 0) return;
+      state.redoStack.push(buildSnapshot());
+      const prev = state.undoStack.pop();
+      applySnapshot(prev);
+      syncCanvasAndRedraw();
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      updateHistoryButtons();
+      saveDraftToStorage();
+      setStatus("Скасовано дію");
+    });
+
+    redoActionBtn.addEventListener("click", () => {
+      if (state.redoStack.length === 0) return;
+      state.undoStack.push(buildSnapshot());
+      const next = state.redoStack.pop();
+      applySnapshot(next);
+      syncCanvasAndRedraw();
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      updateHistoryButtons();
+      saveDraftToStorage();
+      setStatus("Повторено дію");
+    });
+
+    undoDeleteBtn.addEventListener("click", () => {
+      if (!state.lastDeletedItem) return;
+      pushHistory();
+      const { kind, item, index } = state.lastDeletedItem;
+      if (kind === "sticker") {
+        state.stickers.splice(Math.max(0, Math.min(index, state.stickers.length)), 0, item);
+        state.layerOrder.push(`sticker:${item.id}`);
+        state.selectedStickerId = item.id;
+        state.selectedTextId = null;
+      } else {
+        state.textBlocks.splice(Math.max(0, Math.min(index, state.textBlocks.length)), 0, item);
+        state.layerOrder.push(`text:${item.id}`);
+        state.selectedTextId = item.id;
+        state.selectedStickerId = null;
+      }
+      state.lastDeletedItem = null;
+      feedbackBanner.classList.add("hidden");
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      saveDraftToStorage();
+      setStatus("Елемент відновлено");
+    });
+
+    randomTemplateBtn.addEventListener("click", () => {
+      if (TEMPLATES.length <= 1) return;
+      pushHistory();
+      let nextIdx = Math.floor(Math.random() * TEMPLATES.length);
+      if (nextIdx === state.currentTemplateIndex && !state.customImage) {
+        nextIdx = (nextIdx + 1) % TEMPLATES.length;
+      }
+      applyTemplate(nextIdx, true);
+    });
+
+    randomMemeBtn.addEventListener("click", () => {
+      if (TEMPLATES.length === 0 || SCHOOL_CAPTIONS.length === 0) return;
+
+      pushHistory();
+      let nextIdx = Math.floor(Math.random() * TEMPLATES.length);
+      if (TEMPLATES.length > 1 && nextIdx === state.currentTemplateIndex) {
+        nextIdx = (nextIdx + 1) % TEMPLATES.length;
+      }
+      const caption = SCHOOL_CAPTIONS[Math.floor(Math.random() * SCHOOL_CAPTIONS.length)];
+
+      applyTemplate(nextIdx, false);
+      state.textBlocks[0].text = caption;
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      saveDraftToStorage();
+      setStatus(`Випадковий мем: ${TEMPLATES[nextIdx].title}`);
+    });
+
+    openTemplatesBtn.addEventListener("click", openTemplatesModal);
+    closeTemplatesBtn.addEventListener("click", closeTemplatesModal);
+    templatesModal.addEventListener("click", (e) => {
+      if (e.target === templatesModal) closeTemplatesModal();
+    });
+
+    customImageBtn.addEventListener("click", () => imageFileInput.click());
+
+    imageFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const allowedTypes = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+      if (!allowedTypes.includes(file.type)) {
+        showFeedback("Підтримуються лише файли PNG, JPG, WEBP або GIF.");
+        imageFileInput.value = "";
+        return;
+      }
+
+      const maxBytes = 10 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        showFeedback("Файл завеликий (максимум 10 МБ). Оберіть менше зображення.");
+        imageFileInput.value = "";
+        return;
+      }
+
+      if (file.type === "image/gif") {
+        showFeedback("GIF буде експортовано як статичний кадр обраного формату.");
+      }
+
+      const reader = new FileReader();
+      reader.onerror = () => showFeedback("Не вдалося прочитати файл зображення.");
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onerror = () => showFeedback("Файл пошкоджено або не є коректним зображенням.");
+        img.onload = () => {
+          pushHistory();
+          state.customImage = img;
+          templateCounterBadge.textContent = "СВОЯ";
+          activeTemplateTitle.textContent = "Своя картинка";
+          activeTemplateDesc.textContent = `Файл: ${file.name} (${img.width}×${img.height}px, локально).`;
+          syncCanvasAndRedraw();
+          saveDraftToStorage();
+          setStatus("Картинку завантажено");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      imageFileInput.value = "";
+    });
+
+    function handlePhotoFilterChange() {
+      pushHistory();
+      state.photoFilters = {
+        crt: filterCrtCheckbox.checked,
+        pixel: filterPixelCheckbox.checked,
+        neon: filterNeonCheckbox.checked
+      };
+      syncCanvasAndRedraw();
+      saveDraftToStorage();
+      setStatus("Фільтри оновлено");
+    }
+
+    filterCrtCheckbox.addEventListener("change", handlePhotoFilterChange);
+    filterPixelCheckbox.addEventListener("change", handlePhotoFilterChange);
+    filterNeonCheckbox.addEventListener("change", handlePhotoFilterChange);
+
+    document.querySelectorAll(".sticker-add-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.sticker) addSticker(btn.dataset.sticker);
+      });
+    });
+
+    stickerScaleRange.addEventListener("input", () => {
+      const sticker = state.stickers.find((s) => s.id === state.selectedStickerId);
+      if (!sticker) return;
+      sticker.scale = Number(stickerScaleRange.value) || 100;
+      stickerScaleLabel.textContent = `${sticker.scale}%`;
+      renderTextBlocks();
+      saveDraftToStorage();
+    });
+
+    stickerRotateRange.addEventListener("input", () => {
+      const sticker = state.stickers.find((s) => s.id === state.selectedStickerId);
+      if (!sticker) return;
+      sticker.rotation = Number(stickerRotateRange.value) || 0;
+      stickerRotateLabel.textContent = `${sticker.rotation}°`;
+      renderTextBlocks();
+      saveDraftToStorage();
+    });
+
+    stickerFlipBtn.addEventListener("click", () => {
+      const sticker = state.stickers.find((s) => s.id === state.selectedStickerId);
+      if (!sticker) return;
+      pushHistory();
+      sticker.flipX = !sticker.flipX;
+      renderTextBlocks();
+      saveDraftToStorage();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      clearDraftFromStorage();
+      state.customImage = null;
+      state.photoFilters = { crt: false, pixel: false, neon: false };
+      filterCrtCheckbox.checked = false;
+      filterPixelCheckbox.checked = false;
+      filterNeonCheckbox.checked = false;
+      state.aspectRatio = "4:3";
+      memeStage.dataset.ratio = "4:3";
+      aspectRatioLabel.textContent = ASPECT_RATIOS["4:3"].label;
+      document.querySelectorAll(".ratio-btn").forEach((btn) => {
+        const active = btn.dataset.ratio === "4:3";
+        btn.style.borderColor = active ? "#FF7A2F" : "#00E5FF";
+        btn.style.color = active ? "#FF7A2F" : "#F4F1FF";
+      });
+      state.undoStack = [];
+      state.redoStack = [];
+      updateHistoryButtons();
+      initDefaultTextsForTemplate(TEMPLATES[0]);
+      applyTemplate(0, false);
+      setStatus("Скинуто до старту");
+    });
+
+    textEditorInput.addEventListener("input", () => {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      block.text = textEditorInput.value;
+      const el = textOverlayLayer.querySelector(`[data-block-id="${block.id}"]`);
+      if (el) el.textContent = block.text;
+      syncExportAvailability();
+      saveDraftToStorage();
+    });
+
+    fontSizeRange.addEventListener("input", () => {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      block.fontSize = Number(fontSizeRange.value) || 24;
+      fontSizeValueLabel.textContent = `${block.fontSize}px`;
+      renderTextBlocks();
+      saveDraftToStorage();
+    });
+
+    decreaseFontBtn.addEventListener("click", () => changeSelectedBlockFontSize(-2, true));
+    increaseFontBtn.addEventListener("click", () => changeSelectedBlockFontSize(2, true));
+
+    fontSizeSelect.addEventListener("change", () => {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      pushHistory();
+      block.fontSize = Number(fontSizeSelect.value) || 24;
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+      saveDraftToStorage();
+    });
+
+    fontColorPicker.addEventListener("input", () => {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      block.color = fontColorPicker.value;
+      renderTextBlocks();
+      saveDraftToStorage();
+    });
+
+    fontFamilySelect.addEventListener("change", () => {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      pushHistory();
+      block.fontFamily = normalizeFontFamilyKey(fontFamilySelect.value);
+      renderTextBlocks();
+      saveDraftToStorage();
+    });
+
+    strokeWidthRange.addEventListener("input", () => {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      block.strokeWidth = Number(strokeWidthRange.value) || 0;
+      strokeWidthLabel.textContent = `${block.strokeWidth}px`;
+      renderTextBlocks();
+      saveDraftToStorage();
+    });
+
+    strokeColorPicker.addEventListener("input", () => {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      block.strokeColor = strokeColorPicker.value;
+      renderTextBlocks();
+      saveDraftToStorage();
+    });
+
+    toggleCaseBtn.addEventListener("click", () => {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      pushHistory();
+      const isAllUpper = block.text === block.text.toUpperCase() && block.text !== block.text.toLowerCase();
+      block.text = isAllUpper ? block.text.toLowerCase() : block.text.toUpperCase();
+      textEditorInput.value = block.text;
+      renderTextBlocks();
+      saveDraftToStorage();
+      setStatus(isAllUpper ? "Нижній регістр" : "Верхній регістр");
+    });
+
+    centerTextBtn.addEventListener("click", () => {
+      const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+      if (!block) return;
+      pushHistory();
+      block.xPercent = 50;
+      renderTextBlocks();
+      saveDraftToStorage();
+      setStatus("Вирівняно по центру");
+    });
+
+    bringForwardBtn.addEventListener("click", () => moveSelectedLayer("forward"));
+    sendBackwardBtn.addEventListener("click", () => moveSelectedLayer("backward"));
+
+    exportQualityRange.addEventListener("input", () => {
+      exportQualityLabel.textContent = `${exportQualityRange.value}%`;
+    });
+
+    function wrapTextByWords(ctx, text, maxWidth) {
+      const paragraphs = String(text || "").split("\n");
+      const wrappedLines = [];
+
+      paragraphs.forEach((para) => {
+        const words = para.split(/\s+/).filter(Boolean);
+        if (words.length === 0) {
+          wrappedLines.push("");
+          return;
+        }
+        let currentLine = words[0];
+        for (let i = 1; i < words.length; i++) {
+          const candidate = `${currentLine} ${words[i]}`;
+          if (ctx.measureText(candidate).width <= maxWidth) {
+            currentLine = candidate;
+          } else {
+            wrappedLines.push(currentLine);
+            currentLine = words[i];
+          }
+        }
+        wrappedLines.push(currentLine);
+      });
+
+      return wrappedLines;
+    }
+
+    async function renderExportCanvas() {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      state.selectedTextId = null;
+      state.selectedStickerId = null;
+      state.editingTextId = null;
+      renderTextBlocks();
+      syncEditorPanelWithSelectedBlock();
+
+      const { width: exportWidth, height: exportHeight, baseW } = getExportDimensions();
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = exportWidth;
+      exportCanvas.height = exportHeight;
+      const ctx = exportCanvas.getContext("2d");
+
+      drawSceneToCanvas(ctx, exportWidth, exportHeight);
+
+      const scaleFactor = exportWidth / REFERENCE_STAGE_WIDTH;
+      const baseScale = baseW / REFERENCE_STAGE_WIDTH;
+
+      state.layerOrder.forEach((key) => {
+        const [kind, idStr] = key.split(":");
+        const idNum = Number(idStr);
+
+        if (kind === "sticker") {
+          const sticker = state.stickers.find((s) => s.id === idNum);
+          if (!sticker) return;
+          const sx = (sticker.xPercent / 100) * exportWidth;
+          const sy = (sticker.yPercent / 100) * exportHeight;
+          drawStickerToCanvas(ctx, sticker, sx, sy, Math.round(48 * scaleFactor));
+        } else if (kind === "text") {
+          const block = state.textBlocks.find((b) => b.id === idNum);
+          if (!block) return;
+
+          const px = (block.xPercent / 100) * exportWidth;
+          const py = (block.yPercent / 100) * exportHeight;
+          const scaledSize = Math.round(block.fontSize * scaleFactor);
+          const maxTextWidth = exportWidth * ((block.widthPercent || 86) / 100);
+          const fontName = getCssFontFamily(block.fontFamily);
+
+          ctx.save();
+          ctx.font = `700 ${scaledSize}px ${fontName}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          const lines = wrapTextByWords(ctx, block.text, maxTextWidth);
+          const lineHeight = scaledSize * 1.15;
+          const totalHeight = lines.length * lineHeight;
+          const startY = py - totalHeight / 2 + lineHeight / 2;
+          const strokePx = Math.max(0, Number(block.strokeWidth ?? 2)) * baseScale;
+
+          lines.forEach((line, i) => {
+            const ly = startY + i * lineHeight;
+            if (strokePx > 0) {
+              ctx.lineWidth = Math.max(2, Math.round(strokePx * 1.4));
+              ctx.strokeStyle = block.strokeColor || "#141226";
+              ctx.lineJoin = "round";
+              ctx.strokeText(line, px, ly);
+            }
+            ctx.fillStyle = block.color || "#F4F1FF";
+            ctx.fillText(line, px, ly);
+          });
+          ctx.restore();
+        }
+      });
+
+      return exportCanvas;
+    }
+
+    downloadPngBtn.addEventListener("click", async () => {
+      if (!hasExportableContent()) {
+        showFeedback("Додайте текст або наліпку перед збереженням мема.");
+        return;
+      }
+
+      const canvas = await renderExportCanvas();
+      const mimeType = exportFormatSelect.value === "image/jpeg" ? "image/jpeg" : "image/png";
+      const quality = Math.max(0.5, Math.min(1, (Number(exportQualityRange.value) || 92) / 100));
+      const ext = mimeType === "image/jpeg" ? "jpg" : "png";
+
+      const link = document.createElement("a");
+      link.download = `sanasha-meme-${Date.now()}.${ext}`;
+      link.href = mimeType === "image/jpeg" ? canvas.toDataURL(mimeType, quality) : canvas.toDataURL(mimeType);
+      link.click();
+      setStatus(`Збережено ${ext.toUpperCase()}`);
+    });
+
+    copyImageBtn.addEventListener("click", async () => {
+      if (!hasExportableContent()) {
+        showFeedback("Додайте текст або наліпку перед копіюванням.");
+        return;
+      }
+      try {
+        if (!navigator.clipboard || !window.ClipboardItem) {
+          showFeedback("Копіювання в буфер обміну не підтримується у цьому браузері.");
+          return;
+        }
+        const canvas = await renderExportCanvas();
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!blob) {
+          showFeedback("Не вдалося сформувати зображення для копіювання.");
+          return;
+        }
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        setStatus("Скопійовано в буфер");
+        showFeedback("Мем скопійовано в буфер обміну.");
+      } catch (err) {
+        showFeedback("Браузер заблокував доступ до буфера обміну.");
+      }
+    });
+
+    shareImageBtn.addEventListener("click", async () => {
+      if (!hasExportableContent()) {
+        showFeedback("Додайте текст або наліпку перед надсиланням.");
+        return;
+      }
+      try {
+        const canvas = await renderExportCanvas();
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!blob) {
+          showFeedback("Не вдалося підготувати файл для надсилання.");
+          return;
+        }
+        const file = new File([blob], `sanasha-meme-${Date.now()}.png`, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "Мем Котика Санаші" });
+          setStatus("Надіслано");
+        } else {
+          showFeedback("Пряме надсилання файлу не підтримується — скористайтеся кнопкою завантаження.");
+        }
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          showFeedback("Не вдалося відкрити меню надсилання.");
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !templatesModal.classList.contains("hidden")) {
+        closeTemplatesModal();
+        return;
+      }
+
+      const activeTag = document.activeElement?.tagName?.toLowerCase();
+      const isTyping =
+        activeTag === "textarea" ||
+        activeTag === "input" ||
+        activeTag === "select" ||
+        Boolean(document.activeElement?.isContentEditable);
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undoActionBtn.click();
+        return;
+      }
+
+      if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") ||
+          ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "z")) {
+        e.preventDefault();
+        redoActionBtn.click();
+        return;
+      }
+
+      if (isTyping) return;
+
+      if (e.key === "Delete" || e.key === "Backspace") {
+        if (state.selectedTextId || state.selectedStickerId) {
+          e.preventDefault();
+          deleteSelectedElement();
+        }
+        return;
+      }
+
+      if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        if (state.selectedTextId) {
+          e.preventDefault();
+          const step = e.shiftKey ? 4 : 2;
+          changeSelectedBlockFontSize(e.key === "ArrowUp" ? step : -step, true);
+        }
+        return;
+      }
+
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        const stepPct = e.shiftKey ? 3 : 1;
+        const dx = e.key === "ArrowLeft" ? -stepPct : e.key === "ArrowRight" ? stepPct : 0;
+        const dy = e.key === "ArrowUp" ? -stepPct : e.key === "ArrowDown" ? stepPct : 0;
+
+        if (state.selectedStickerId) {
+          const sticker = state.stickers.find((s) => s.id === state.selectedStickerId);
+          if (sticker) {
+            e.preventDefault();
+            sticker.xPercent = Math.max(8, Math.min(92, sticker.xPercent + dx));
+            sticker.yPercent = Math.max(8, Math.min(92, sticker.yPercent + dy));
+            renderTextBlocks();
+            saveDraftToStorage();
+          }
+        } else if (state.selectedTextId) {
+          const block = state.textBlocks.find((b) => b.id === state.selectedTextId);
+          if (block) {
+            e.preventDefault();
+            block.xPercent = Math.max(12, Math.min(88, block.xPercent + dx));
+            block.yPercent = Math.max(10, Math.min(90, block.yPercent + dy));
+            renderTextBlocks();
+            saveDraftToStorage();
+          }
+        }
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      syncCanvasAndRedraw();
+      if (!state.editingTextId) {
+        renderTextBlocks();
+      }
+    });
+
+    function initMemeGenerator() {
+      try {
+        const restored = loadDraftFromStorage();
+        if (!restored) {
+          initDefaultTextsForTemplate(TEMPLATES[0]);
+          const tpl = TEMPLATES[0];
+          state.currentTemplateIndex = 0;
+          state.aspectRatio = "4:3";
+          memeStage.dataset.ratio = "4:3";
+          aspectRatioLabel.textContent = ASPECT_RATIOS["4:3"].label;
+          document.querySelectorAll(".ratio-btn").forEach((btn) => {
+            const active = btn.dataset.ratio === "4:3";
+            btn.style.borderColor = active ? "#FF7A2F" : "#00E5FF";
+            btn.style.color = active ? "#FF7A2F" : "#F4F1FF";
+          });
+          templateCounterBadge.textContent = `#${String(tpl.id).padStart(2, "0")} / 15`;
+          activeTemplateTitle.textContent = tpl.title;
+          activeTemplateDesc.textContent = tpl.desc;
+        }
+        const activeTpl = TEMPLATES[state.currentTemplateIndex] || TEMPLATES[0];
+        if (!state.customImage && activeTpl.imageSrc) {
+          loadTemplateImage(activeTpl.imageSrc, () => {
+            if (!state.customImage) syncCanvasAndRedraw();
+          });
+        }
+        syncCanvasAndRedraw();
+        renderTextBlocks();
+        syncEditorPanelWithSelectedBlock();
+        syncExportAvailability();
+        state.undoStack = [];
+        state.redoStack = [];
+        updateHistoryButtons();
+        setStatus(restored ? "Чернетку відновлено" : "Готово");
+      } catch (err) {
+        console.error("Помилка запуску генератора мемів:", err);
+        try {
+          clearDraftFromStorage();
+          initDefaultTextsForTemplate(TEMPLATES[0]);
+          syncCanvasAndRedraw();
+          renderTextBlocks();
+          syncEditorPanelWithSelectedBlock();
+          syncExportAvailability();
+          setStatus("Відновлено базовий стан");
+        } catch (fallbackErr) {
+          setStatus("Помилка запуску");
+        }
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initMemeGenerator, { once: true });
+    } else {
+      initMemeGenerator();
+    }
+  </script>
+</body>
+</html>
