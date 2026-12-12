@@ -1,0 +1,93 @@
+
+import os
+import json
+import random
+from pathlib import Path
+
+import discord
+from discord.ext import commands
+from dotenv import load_dotenv
+
+
+# Завантажуємо змінні з файлу .env
+load_dotenv()
+
+# Отримуємо токен бота та ID сервера
+TOKEN = os.getenv("DISCORD_TOKEN")
+GUILD_ID = int(os.getenv("GUILD_ID", "0"))
+
+# Вказуємо сервер для реєстрації команд
+GUILD = discord.Object(id=GUILD_ID)
+
+# Вказуємо шляхи до файлів із даними
+DATA_FILE = Path(__file__).parent / "data" / "character.json"
+DIGEST_FILE = Path(__file__).parent / "data" / "digest.md"
+
+
+# Створюємо бота зі стандартними інтенти
+intents = discord.Intents.default()
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+
+# Команда випадкового привітання
+@bot.tree.command(
+    name="hello",
+    description="Привітання від Санаші",
+    guild=GUILD
+)
+async def hello(interaction: discord.Interaction):
+    # Читаємо дані персонажа
+    with open(DATA_FILE, "r", encoding="utf-8") as file:
+        character = json.load(file)
+
+    # Вибираємо випадкове привітання
+    greeting = random.choice(character["greetings"])
+
+    # Підставляємо ім'я користувача
+    message = greeting.format(user=interaction.user.display_name)
+
+    # Надсилаємо привітання
+    await interaction.response.send_message(message)
+
+
+# Команда показу дайджесту
+@bot.tree.command(
+    name="digest",
+    description="Показати дайджест студії",
+    guild=GUILD
+)
+async def digest(interaction: discord.Interaction):
+    # Читаємо вступ із character.json
+    with open(DATA_FILE, "r", encoding="utf-8") as file:
+        character = json.load(file)
+
+    # Читаємо текст дайджесту
+    with open(DIGEST_FILE, "r", encoding="utf-8") as file:
+        digest_text = file.read()
+
+    # Отримуємо вступ і обмежуємо довжину дайджесту
+    intro = character["digest_intro"]
+    digest_text = digest_text[:min(1800, 1998 - len(intro))]
+
+    # Формуємо повідомлення з порожнім рядком між частинами
+    message = f"{intro}\n\n{digest_text}"
+
+    # Надсилаємо дайджест
+    await interaction.response.send_message(message)
+
+
+# Синхронізуємо команди із сервером
+@bot.event
+async def setup_hook():
+    await bot.tree.sync(guild=GUILD)
+
+
+# Перевіряємо налаштування та запускаємо бота
+if __name__ == "__main__":
+    if not TOKEN:
+        raise ValueError("У .env не знайдено DISCORD_TOKEN")
+
+    if not GUILD_ID:
+        raise ValueError("У .env не знайдено GUILD_ID")
+
+    bot.run(TOKEN)
