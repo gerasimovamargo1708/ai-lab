@@ -327,7 +327,7 @@
           SANASHA-OS // DISK-01
         </span>
         <span id="templateCounterBadge" class="font-heading text-[18px] leading-normal text-[#00E5FF]">
-          #01 / 15
+          #01 / 16
         </span>
       </div>
       <h1 class="font-heading text-[24px] sm:text-[32px] leading-tight text-[#F4F1FF] break-words" style="margin-top: 8px;">
@@ -657,7 +657,7 @@
     <div class="floppy-panel w-full max-w-4xl max-h-[88vh] overflow-y-auto flex flex-col" style="padding: 24px; gap: 16px;">
       <div class="flex items-center justify-between" style="gap: 8px;">
         <h2 id="templatesModalTitle" class="font-heading text-[20px] sm:text-[24px] leading-snug text-[#F4F1FF]">
-          Оберіть шаблон (15)
+          Оберіть шаблон (16)
         </h2>
         <span class="ds-btn-wrap">
           <button type="button" id="closeTemplatesBtn" class="ds-btn">Закрити</button>
@@ -693,7 +693,8 @@
       { id: 12, title: "Мем готовий за хвилину", desc: "Коли ідея з'явилася миттєво й одразу стала картинкою.", scene: "instant_meme", topText: "Придумав жарт на перерві", bottomText: "Зберіг у PNG ще до дзвінка" },
       { id: 13, title: "Кіт", desc: "Класичний кадр із котом для швидкого мему.", scene: "cat_photo", imageSrc: "templates/cat.jpg", topText: "Коли дивишся на код", bottomText: "І він чомусь працює" },
       { id: 14, title: "Панкiн", desc: "Кумедний кіт для мемів про шкільні пригоди.", scene: "cat_photo", imageSrc: "templates/Punkin_(the_cat).jpg", topText: "Коли вчитель каже: це буде легко", bottomText: "А завдання на три сторінки" },
-      { id: 15, title: "Смішний пес", desc: "Пес із відкритою пащею для реакцій на шкільне життя.", scene: "cat_photo", imageSrc: "templates/Funny_Image_of_Dog_with_open_teeth.png", topText: "Коли почув про контрольну", bottomText: "Якої не було в розкладі" }
+      { id: 15, title: "Смішний пес", desc: "Пес із відкритою пащею для реакцій на шкільне життя.", scene: "cat_photo", imageSrc: "templates/Funny_Image_of_Dog_with_open_teeth.png", topText: "Коли почув про контрольну", bottomText: "Якої не було в розкладі" },
+      { id: 16, title: "Wi-fi повернувся", desc: "Коли інтернет нарешті знову запрацював.", scene: "cat_photo", imageSrc: "templates/wifi.jpg", topText: "Коли Wi-Fi нарешті повернувся", bottomText: "І життя знову має сенс" }
     ];
 
     const SCHOOL_CAPTIONS = [
@@ -992,7 +993,7 @@
       });
 
       const tpl = TEMPLATES[state.currentTemplateIndex];
-      templateCounterBadge.textContent = `#${String(tpl.id).padStart(2, "0")} / 15`;
+      templateCounterBadge.textContent = `#${String(tpl.id).padStart(2, "0")} / 16`;
       activeTemplateTitle.textContent = tpl.title;
       activeTemplateDesc.textContent = tpl.desc;
 
@@ -1745,7 +1746,7 @@
       state.customImage = null;
 
       const tpl = TEMPLATES[index] || TEMPLATES[0];
-      templateCounterBadge.textContent = `#${String(tpl.id).padStart(2, "0")} / 15`;
+      templateCounterBadge.textContent = `#${String(tpl.id).padStart(2, "0")} / 16`;
       activeTemplateTitle.textContent = tpl.title;
       activeTemplateDesc.textContent = tpl.desc;
 
@@ -2523,7 +2524,7 @@
             btn.style.borderColor = active ? "#FF7A2F" : "#00E5FF";
             btn.style.color = active ? "#FF7A2F" : "#F4F1FF";
           });
-          templateCounterBadge.textContent = `#${String(tpl.id).padStart(2, "0")} / 15`;
+          templateCounterBadge.textContent = `#${String(tpl.id).padStart(2, "0")} / 16`;
           activeTemplateTitle.textContent = tpl.title;
           activeTemplateDesc.textContent = tpl.desc;
         }
