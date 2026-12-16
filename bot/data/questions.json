@@ -1,0 +1,72 @@
+[
+  {
+    "question": "У якому році Watson від IBM переміг чемпіонів телевікторини Jeopardy!?",
+    "options": ["2001", "2011", "2016", "2022"],
+    "answer": 1,
+    "explanation": "Watson зіграв проти Кена Дженнінгса і Бреда Раттера в лютому 2011 року й переміг.",
+    "source": "https://en.wikipedia.org/wiki/IBM_Watson"
+  },
+  {
+    "question": "У якому році комп'ютер Deep Blue вперше виграв матч у чемпіона світу з шахів Гаррі Каспарова?",
+    "options": ["1985", "1997", "2011", "2016"],
+    "answer": 2,
+    "explanation": "Deep Blue від IBM виграв матч у Каспарова в 1997 році.",
+    "source": "https://en.wikipedia.org/wiki/Deep_Blue_(chess_computer)"
+  },
+  {
+    "question": "Яка програма у 2016 році перемогла одного з найсильніших гравців у го Лі Седоля?",
+    "options": ["Watson", "Deep Blue", "AlphaGo", "ELIZA"],
+    "answer": 2,
+    "explanation": "AlphaGo від DeepMind виграла матч у Лі Седоля з рахунком 4:1.",
+    "source": "https://en.wikipedia.org/wiki/AlphaGo_versus_Lee_Sedol"
+  },
+  {
+    "question": "Як називалася одна з перших програм-співрозмовників, створена в 1960-х роках?",
+    "options": ["ELIZA", "Siri", "Alexa", "Cortana"],
+    "answer": 0,
+    "explanation": "ELIZA створив Джозеф Вайценбаум у Массачусетському технологічному інституті в середині 1960-х.",
+    "source": "https://en.wikipedia.org/wiki/ELIZA"
+  },
+  {
+    "question": "Хто в 1950 році запропонував гру-перевірку, чи може машина мислити, яку тепер називають тестом Тюрінга?",
+    "options": ["Алан Тюрінг", "Ада Лавлейс", "Білл Гейтс", "Ілон Маск"],
+    "answer": 0,
+    "explanation": "Алан Тюрінг описав цю гру у статті 1950 року «Обчислювальні машини та інтелект».",
+    "source": "https://en.wikipedia.org/wiki/Turing_test"
+  },
+  {
+    "question": "На якій науковій зустрічі 1956 року словосполучення «штучний інтелект» стало назвою нової галузі?",
+    "options": ["Дартмутський семінар", "Олімпіада з інформатики", "Виставка CES", "Конференція Apple"],
+    "answer": 0,
+    "explanation": "Термін запропонував Джон Маккарті для літнього семінару в Дартмутському коледжі 1956 року.",
+    "source": "https://en.wikipedia.org/wiki/Dartmouth_workshop"
+  },
+  {
+    "question": "Що означає літера T у назві GPT?",
+    "options": ["Text", "Transformer", "Turing", "Technology"],
+    "answer": 1,
+    "explanation": "GPT — Generative Pre-trained Transformer. Transformer — тип нейромережі, на якому побудовані такі моделі.",
+    "source": "https://en.wikipedia.org/wiki/Generative_pre-trained_transformer"
+  },
+  {
+    "question": "Як називають ситуацію, коли ШІ впевнено вигадує неправдиві факти?",
+    "options": ["Баг", "Галюцинація", "Перезавантаження", "Спам"],
+    "answer": 1,
+    "explanation": "Галюцинація — відповідь ШІ, яка звучить переконливо, але не відповідає дійсності. Тому факти треба перевіряти за джерелом.",
+    "source": "https://en.wikipedia.org/wiki/Hallucination_(artificial_intelligence)"
+  },
+  {
+    "question": "Які числа видає модуль random у Python?",
+    "options": ["Справжні випадкові", "Завжди однакові", "Псевдовипадкові", "Лише парні"],
+    "answer": 2,
+    "explanation": "random використовує формулу. Для паролів документація радить модуль secrets.",
+    "source": "https://docs.python.org/3/library/random.html"
+  },
+  {
+    "question": "Як розшифровується JSON?",
+    "options": ["Java Simple Object Name", "JavaScript Object Notation", "Just Some Ordinary Numbers", "JSON Standard Online Network"],
+    "answer": 1,
+    "explanation": "JSON — JavaScript Object Notation, простий текстовий формат для даних. У ньому ми зберігаємо привітання, підписи й запитання.",
+    "source": "https://www.json.org/json-uk.html"
+  }
+]
