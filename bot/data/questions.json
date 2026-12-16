@@ -9,7 +9,7 @@
   {
     "question": "У якому році комп'ютер Deep Blue вперше виграв матч у чемпіона світу з шахів Гаррі Каспарова?",
     "options": ["1985", "1997", "2011", "2016"],
-    "answer": 2,
+    "answer": 1,
     "explanation": "Deep Blue від IBM виграв матч у Каспарова в 1997 році.",
     "source": "https://en.wikipedia.org/wiki/Deep_Blue_(chess_computer)"
   },
