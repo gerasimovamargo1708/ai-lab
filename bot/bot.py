@@ -24,6 +24,7 @@ DATA_FILE = Path(__file__).parent / "data" / "character.json"
 DIGEST_FILE = Path(__file__).parent / "data" / "digest.md"
 CAPTIONS_FILE = Path(__file__).parent / "data" / "captions.json"
 TEMPLATES_DIR = Path(__file__).parent.parent / "site" / "templates"
+QUESTIONS_FILE = Path(__file__).parent / "data" / "questions.json"
 
 
 # Створюємо бота зі стандартними інтенти
@@ -110,6 +111,60 @@ async def meme(interaction: discord.Interaction):
     await interaction.response.send_message(
         content=caption,
         file=discord.File(image_path, filename=image_path.name)
+    )
+
+
+# Кнопка з одним варіантом відповіді
+class QuizButton(discord.ui.Button):
+    def __init__(self, index, option):
+        super().__init__(
+            label=option,
+            style=discord.ButtonStyle.primary,
+            custom_id=f"quiz_option_{index}"
+        )
+        self.index = index
+
+    async def callback(self, interaction: discord.Interaction):
+        question = self.view.question
+        is_correct = self.index == question["answer"]
+        result = "✅ Правильно!" if is_correct else "❌ Неправильно."
+
+        message = (
+            f"{result}\n\n"
+            f"Правильний варіант: **{question['options'][question['answer']]}**\n"
+            f"Пояснення: {question['explanation']}\n"
+            f"Джерело: {question['source']}"
+        )
+
+        await interaction.response.send_message(message, ephemeral=True)
+
+
+# View показує чотири кнопки протягом п'яти хвилин
+class QuizView(discord.ui.View):
+    def __init__(self, question):
+        super().__init__(timeout=300)
+        self.question = question
+
+        for index, option in enumerate(question["options"]):
+            self.add_item(QuizButton(index, option))
+
+
+# Команда надсилає випадкове запитання
+@bot.tree.command(
+    name="quiz",
+    description="Відповісти на випадкове запитання",
+    guild=GUILD
+)
+async def quiz(interaction: discord.Interaction):
+    with open(QUESTIONS_FILE, "r", encoding="utf-8") as file:
+        questions = json.load(file)
+
+    question = random.choice(questions)
+    view = QuizView(question)
+
+    await interaction.response.send_message(
+        f"**{question['question']}**",
+        view=view
     )
 
 
