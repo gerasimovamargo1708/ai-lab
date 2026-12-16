@@ -22,6 +22,8 @@ GUILD = discord.Object(id=GUILD_ID)
 # Вказуємо шляхи до файлів із даними
 DATA_FILE = Path(__file__).parent / "data" / "character.json"
 DIGEST_FILE = Path(__file__).parent / "data" / "digest.md"
+CAPTIONS_FILE = Path(__file__).parent / "data" / "captions.json"
+TEMPLATES_DIR = Path(__file__).parent.parent / "site" / "templates"
 
 
 # Створюємо бота зі стандартними інтенти
@@ -74,6 +76,41 @@ async def digest(interaction: discord.Interaction):
 
     # Надсилаємо дайджест
     await interaction.response.send_message(message)
+
+
+# Команда надсилає випадковий мем із підписом
+@bot.tree.command(
+    name="meme",
+    description="Надіслати випадковий мем",
+    guild=GUILD
+)
+async def meme(interaction: discord.Interaction):
+    # Знаходимо доступні зображення у папці шаблонів
+    image_paths = [
+        TEMPLATES_DIR / filename
+        for filename in os.listdir(TEMPLATES_DIR)
+        if filename.lower().endswith((".jpg", ".jpeg", ".png"))
+    ] if TEMPLATES_DIR.is_dir() else []
+
+    # Якщо зображень немає, відповідаємо стандартною фразою
+    if not image_paths:
+        with open(DATA_FILE, "r", encoding="utf-8") as file:
+            character = json.load(file)
+        await interaction.response.send_message(character["unknown_reply"])
+        return
+
+    # Вибираємо випадкове зображення та підпис
+    with open(CAPTIONS_FILE, "r", encoding="utf-8") as file:
+        captions_data = json.load(file)
+    captions = captions_data["captions"] if isinstance(captions_data, dict) else captions_data
+    caption = random.choice(captions)
+    image_path = random.choice(image_paths)
+
+    # Надсилаємо картинку й підпис одним повідомленням
+    await interaction.response.send_message(
+        content=caption,
+        file=discord.File(image_path, filename=image_path.name)
+    )
 
 
 # Синхронізуємо команди із сервером
