@@ -68,5 +68,75 @@
     "answer": 1,
     "explanation": "JSON — JavaScript Object Notation, простий текстовий формат для даних. У ньому ми зберігаємо привітання, підписи й запитання.",
     "source": "https://www.json.org/json-uk.html"
+  },
+  {
+    "question": "Яка гра 1972 року стала одним із перших прикладів використання звукових сигналів під час ігрового процесу?",
+    "options": ["Pac-Man", "Pong", "Super Mario Bros.", "Space Invaders"],
+    "answer": 1,
+    "explanation": "У Pong використовувалися звукові сигнали різної висоти, пов'язані з подіями під час гри.",
+    "source": "The Cambridge Companion to Video Game Music — A Landmark Timeline"
+  },
+  {
+    "question": "Чим особлива музика гри Space Invaders, випущеної у 1978 році?",
+    "options": ["Вона виконувалася справжнім оркестром.", "Вона змінювала темп залежно від руху прибульців.", "Вона містила пісні з радіо.", "Вона звучала лише після завершення рівня."],
+    "answer": 1,
+    "explanation": "Чотири повторювані ноти прискорювалися, коли прибульці наближалися до гравця.",
+    "source": "The Strong National Museum of Play — Composing Classics"
+  },
+  {
+    "question": "Яка гра 1980 року вважається першою гоночною відеогрою з фоновою музикою?",
+    "options": ["Out Run", "Pole Position", "Rally-X", "Gran Turismo"],
+    "answer": 2,
+    "explanation": "Rally-X від Namco стала однією з перших ігор із безперервною мелодією під час проходження.",
+    "source": "Guinness World Records — First racing videogame with background music"
+  },
+  {
+    "question": "Хто написав знамениту музику до оригінальної Super Mario Bros. 1985 року?",
+    "options": ["Нобуо Уемацу", "Кодзі Кондо", "Тобі Фокс", "Боббі Прінс"],
+    "answer": 1,
+    "explanation": "Кодзі Кондо створив музику для Super Mario Bros., зокрема знамениту головну мелодію гри.",
+    "source": "Nintendo — Iwata Asks: Super Mario History"
+  },
+  {
+    "question": "Який музичний інструмент дав назву грі The Legend of Zelda: Ocarina of Time?",
+    "options": ["Флейта", "Скрипка", "Окарина", "Арфа"],
+    "answer": 2,
+    "explanation": "Окарина — духовий інструмент, на якому головний герой грає мелодії, що мають важливе значення для проходження гри.",
+    "source": "Nintendo — The Legend of Zelda: Ocarina of Time 3D Sound"
+  },
+  {
+    "question": "Хто створив музику до культової гри DOOM 1993 року?",
+    "options": ["Кодзі Кондо", "Боббі Прінс", "Нобуо Уемацу", "Даніель Розенфельд"],
+    "answer": 1,
+    "explanation": "Боббі Прінс написав музику для DOOM, використовуючи впливи хеві-металу та інших рок-жанрів.",
+    "source": "Library of Congress — DOOM: The Metalification of the Blues"
+  },
+  {
+    "question": "Хто є композитором музики до більшості ранніх ігор серії Final Fantasy?",
+    "options": ["Кодзі Кондо", "Тобі Фокс", "Нобуо Уемацу", "Боббі Прінс"],
+    "answer": 2,
+    "explanation": "Нобуо Уемацу створював музику для перших дев'яти основних ігор Final Fantasy, сформувавши впізнаване музичне звучання серії.",
+    "source": "Journal of Sound and Music in Games — The Music of Final Fantasy VII"
+  },
+  {
+    "question": "Яку технологію використовували для відтворення музики у Final Fantasy VII (1997), попри вихід гри на CD-ROM?",
+    "options": ["Виключно записи справжнього оркестру.", "Вбудований звуковий чип PlayStation.", "Музичні касети.", "MP3-файли."],
+    "answer": 1,
+    "explanation": "Музика Final Fantasy VII генерувалася звуковим чипом консолі, а не відтворювалася як звичайний запис із CD.",
+    "source": "University of California Press — The Music of Final Fantasy VII"
+  },
+  {
+    "question": "Під яким псевдонімом відомий композитор музики до оригінального саундтреку Minecraft?",
+    "options": ["Deadmau5", "C418", "Marshmello", "Avicii"],
+    "answer": 1,
+    "explanation": "C418 — псевдонім німецького музиканта Даніеля Розенфельда, який створив відомі атмосферні композиції Minecraft.",
+    "source": "Minecraft Wiki — Daniel Rosenfeld (C418)"
+  },
+  {
+    "question": "Хто написав музику до інді-гри Undertale, випущеної у 2015 році?",
+    "options": ["Даніель Розенфельд", "Нобуо Уемацу", "Тобі Фокс", "Кодзі Кондо"],
+    "answer": 2,
+    "explanation": "Тобі Фокс самостійно створив саундтрек Undertale, до якого входять 101 композиція.",
+    "source": "Toby Fox — UNDERTALE Soundtrack"
   }
 ]
