@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="uk">
 <head>
   <meta charset="UTF-8" />
@@ -314,6 +314,83 @@
     .ds-control:focus {
       outline: none;
       border-color: #FF7A2F;
+    }
+
+    /* Яскравіше оформлення головної сторінки в стилі мем-аркади */
+    body {
+      background-image:
+        radial-gradient(ellipse at 12% 8%, rgba(255, 122, 47, 0.2), transparent 28%),
+        radial-gradient(ellipse at 88% 18%, rgba(0, 229, 255, 0.17), transparent 30%),
+        linear-gradient(to right, rgba(0, 229, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 122, 47, 0.08) 1px, transparent 1px);
+      background-size: auto, auto, 32px 32px, 32px 32px;
+      background-attachment: fixed;
+    }
+
+    .floppy-panel {
+      background: linear-gradient(145deg, rgba(52, 39, 91, 0.98), rgba(36, 31, 66, 0.97));
+      border-color: #FF7A2F;
+      box-shadow:
+        0 0 0 2px #141226,
+        0 12px 32px rgba(0, 0, 0, 0.42),
+        0 0 22px rgba(255, 122, 47, 0.2),
+        0 0 36px rgba(0, 229, 255, 0.1);
+    }
+
+    header.floppy-panel {
+      background:
+        radial-gradient(circle at 94% 10%, rgba(0, 229, 255, 0.14), transparent 22%),
+        linear-gradient(120deg, rgba(67, 40, 91, 0.98), rgba(36, 31, 66, 0.98) 62%, rgba(72, 34, 72, 0.96));
+      border-color: #00E5FF;
+      box-shadow:
+        0 0 0 2px #141226,
+        0 12px 32px rgba(0, 0, 0, 0.4),
+        0 0 26px rgba(0, 229, 255, 0.2),
+        0 0 22px rgba(255, 122, 47, 0.16);
+    }
+
+    .meme-stage {
+      border-color: #FF7A2F;
+      box-shadow:
+        inset 0 0 0 3px rgba(36, 31, 66, 0.9),
+        0 0 0 2px rgba(0, 229, 255, 0.32),
+        0 0 28px rgba(0, 229, 255, 0.24),
+        0 0 18px rgba(255, 122, 47, 0.2);
+    }
+
+    .ds-btn-wrap,
+    .ds-btn-primary-wrap {
+      background-color: #FF7A2F;
+      box-shadow: 0 0 16px rgba(255, 122, 47, 0.22);
+    }
+
+    .ds-btn-wrap:hover {
+      background-color: #00E5FF;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.3);
+    }
+
+    .ds-btn--primary {
+      background: linear-gradient(110deg, #FF9A3D, #FFD166);
+    }
+
+    .ds-btn--primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 0 22px rgba(255, 209, 102, 0.35);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .floppy-panel {
+        transition: box-shadow 180ms ease, border-color 180ms ease;
+      }
+
+      .floppy-panel:hover {
+        border-color: #00E5FF;
+        box-shadow:
+          0 0 0 2px #141226,
+          0 14px 36px rgba(0, 0, 0, 0.45),
+          0 0 25px rgba(0, 229, 255, 0.18),
+          0 0 24px rgba(255, 122, 47, 0.16);
+      }
     }
   </style>
 </head>
