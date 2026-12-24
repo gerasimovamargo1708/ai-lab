@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#160f2b">
+  <title>{{ page.title | default: site.title | default: "ШІ-студія" }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-logo" href="{{ '/' | relative_url }}">ШІ-СТУДІЯ</a>
+    <nav class="site-nav" aria-label="Головна навігація">
+      <a href="{{ '/' | relative_url }}">Головна</a>
+      <a href="{{ '/site/index.html' | relative_url }}">Мем-генератор</a>
+      <a href="{{ '/bot.html' | relative_url }}">Бот</a>
+      <a href="{{ '/gallery.html' | relative_url }}">Галерея</a>
+      <a href="{{ '/site/pages/video-games-music.html' | relative_url }}">Музика у відеоіграх</a>
+    </nav>
+  </header>
+
+  <main class="page-content">
+    {{ content }}
+  </main>
+
+  <footer class="site-footer">Якось так, мур мяв</footer>
+</body>
+</html>
